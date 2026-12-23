@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e3262d">
-<title>Fitcal</title>
+<title>CalCount</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -652,9 +652,9 @@ $('#myFoods').onclick = e => {
 
 // ---------- Copia de seguridad ----------
 $('#expBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify({app:'fitcal', v:1, profile, log, custom, recent})], {type:'application/json'});
+  const blob = new Blob([JSON.stringify({app:'calcount', v:1, profile, log, custom, recent})], {type:'application/json'});
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `fitcal-copia-${ymd(new Date())}.json`;
+  a.href = URL.createObjectURL(blob); a.download = `calcount-copia-${ymd(new Date())}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 $('#impBtn').onclick = () => $('#impFile').click();
@@ -662,7 +662,7 @@ $('#impFile').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
     const d = JSON.parse(await file.text());
-    if (!['fitcal','mi-nutri'].includes(d.app) || typeof d.log !== 'object') throw 0;
+    if (!['calcount','fitcal','mi-nutri'].includes(d.app) || typeof d.log !== 'object') throw 0;
     if (!confirm('Esto reemplaza todos los datos de este móvil por los de la copia. ¿Seguir?')) return;
     profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || [];
     save('profile', profile); save('log', log); save('custom', custom); save('recent', recent);

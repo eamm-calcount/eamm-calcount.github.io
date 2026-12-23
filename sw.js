@@ -1,5 +1,5 @@
 // Red primero (para recibir actualizaciones) y caché si no hay conexión.
-const V = 'fitcal-v1';
+const V = 'calcount-v1';
 const FILES = ['./', 'index.html', 'foods.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

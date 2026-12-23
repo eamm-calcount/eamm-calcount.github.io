@@ -1,6 +1,6 @@
 {
-  "name": "Fitcal",
-  "short_name": "Fitcal",
+  "name": "CalCount",
+  "short_name": "CalCount",
   "description": "Contador de calorías, macros y micros con escáner de código de barras.",
   "lang": "es",
   "start_url": "./",
