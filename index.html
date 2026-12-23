@@ -2,43 +2,112 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#e3262d">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CalCount">
 <title>CalCount</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+// Tema antes de pintar, para que no parpadee: 'light', 'dark' o nada (= el del móvil).
+(function () {
+  var t = localStorage.getItem('cc_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
+})();
+</script>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 
-<header class="top"><div class="wrap">
-  <button class="icon" id="prevDay" aria-label="Día anterior">‹</button>
-  <h1 id="dateLbl">Hoy</h1>
-  <button id="todayBtn" hidden>Hoy</button>
-  <button class="icon" id="nextDay" aria-label="Día siguiente">›</button>
+<!-- Iconos (trazos propios, estilo línea) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.7S6 9.2 6 13.7a6 6 0 0 0 12 0c0-4.5-6-11-6-11Z"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/></symbol>
+</svg>
+
+<header class="top" id="top"><div class="wrap">
+  <div class="toprow">
+    <div><h1 id="dateLbl">Hoy</h1><p class="sub" id="dateSub"></p></div>
+    <button class="pill" id="todayBtn" hidden>Hoy</button>
+    <div class="streak" id="streak" title="Días seguidos registrando"><svg class="ic s"><use href="#i-flame"/></svg><span>0</span></div>
+  </div>
+  <div class="week" id="week">
+    <button class="icon" id="prevWeek" aria-label="Semana anterior"><svg class="ic s"><use href="#i-left"/></svg></button>
+    <div class="days" id="days"></div>
+    <button class="icon" id="nextWeek" aria-label="Semana siguiente"><svg class="ic s"><use href="#i-right"/></svg></button>
+  </div>
 </div></header>
 
 <main id="v-hoy" class="wrap">
-  <section class="sum">
-    <div class="ring" id="ring"><div><b id="eaten">0</b><small>de <span id="goalK">0</span> kcal</small></div></div>
+  <section class="card kcal" id="kcalCard">
     <div>
-      <p id="left"></p>
-      <div id="macros"></div>
+      <div class="big num" id="kLeft">0</div>
+      <div class="lbl" id="kLbl">kcal restantes</div>
+      <div class="eq">
+        <span><b id="kGoal">0</b>Objetivo</span>
+        <span><b id="kEaten">0</b>Comido</span>
+      </div>
     </div>
+    <div class="ringbox" id="kRing"></div>
   </section>
-  <details class="mic" id="micBox">
-    <summary>Micronutrientes</summary>
+
+  <section class="macs" id="macs"></section>
+
+  <section class="card water" aria-label="Agua">
+    <svg class="ic l"><use href="#i-drop"/></svg>
+    <div><b id="wNow">0</b> <span class="mut">/ <span id="wGoal">0</span> ml</span><div class="glasses" id="glasses"></div></div>
+    <button class="rbtn" id="wMinus" aria-label="Quitar un vaso"><svg class="ic"><use href="#i-minus"/></svg></button>
+    <button class="rbtn pri" id="wPlus" aria-label="Añadir un vaso de 250 ml"><svg class="ic"><use href="#i-plus"/></svg></button>
+  </section>
+
+  <details class="card nut" id="micBox">
+    <summary><svg class="ic s" style="color:var(--acc);margin:0"><use href="#i-leaf"/></svg>Nutrientes<svg class="ic s"><use href="#i-down"/></svg></summary>
     <div id="micros"></div>
-    <p class="note">Los productos escaneados no siempre traen todos los micros; solo se suman los que tienen datos.</p>
+    <p class="note" style="margin-top:12px">Los productos escaneados no siempre traen todos los micros; solo se suman los que tienen datos.</p>
   </details>
+
+  <div class="sect-h"><h2>Comidas</h2></div>
   <div id="meals"></div>
 </main>
 
+<main id="v-plan" class="wrap" hidden>
+  <h1 class="ptitle">Plan</h1>
+  <div class="card soon"><svg class="ic"><use href="#i-cal"/></svg><h2>Plan de comidas</h2>
+    <p class="mut">Aquí podrás planificar tus días, generar un plan automático con tus alimentos, cambiar un alimento por otro parecido y sacar la lista de la compra. Llega en una próxima versión.</p></div>
+</main>
+
+<main id="v-prog" class="wrap" hidden>
+  <h1 class="ptitle">Progreso</h1>
+  <div class="card soon"><svg class="ic"><use href="#i-chart"/></svg><h2>Tu progreso</h2>
+    <p class="mut">Aquí verás tu peso, medidas, % de grasa, fotos y gráficas de calorías y macros. Llega en una próxima versión.</p></div>
+</main>
+
 <main id="v-perfil" class="wrap" hidden>
-  <h2 style="margin:20px 0 4px">Tu perfil y objetivos</h2>
-  <p class="note" id="welcome" hidden>Rellena tus datos para calcular tus calorías y macros diarios.</p>
-  <form id="pf">
+  <h1 class="ptitle">Perfil</h1>
+  <p class="note" id="welcome" hidden style="margin:-6px 0 14px">Rellena tus datos para calcular tus calorías y macros diarios.</p>
+  <form id="pf" class="card">
+    <h2>Tus datos y objetivos</h2>
     <div class="grid2">
       <div><label for="sex">Sexo</label><select id="sex"><option value="m">Hombre</option><option value="f">Mujer</option></select></div>
       <div><label for="age">Edad</label><input id="age" type="number" inputmode="numeric" min="14" max="100" required></div>
@@ -59,11 +128,11 @@
       <option value="mantener">Mantener peso</option>
       <option value="ganar">Ganar músculo (+10%)</option>
     </select>
-    <div class="card">
+    <div class="card" style="background:var(--bg);margin:16px 0 0">
       <div class="goalgrid" id="goalView"></div>
     </div>
     <details>
-      <summary style="min-height:44px;cursor:pointer;font-weight:600;padding-top:10px">Ajustar objetivos a mano</summary>
+      <summary>Ajustar objetivos a mano</summary>
       <p class="note">Déjalo vacío para usar el cálculo automático. Si pones solo las calorías, los macros se recalculan.</p>
       <div class="grid2">
         <div><label for="oK">Calorías</label><input id="oK" type="number" inputmode="numeric" min="800" max="8000"></div>
@@ -75,33 +144,62 @@
     <button class="btn full">Guardar</button>
   </form>
 
-  <h2 style="margin:32px 0 4px">Mis alimentos</h2>
-  <p class="note">Los que creaste tú. Salen en la búsqueda y al escanear su código.</p>
-  <div id="myFoods"></div>
+  <section class="card">
+    <h2>Apariencia</h2>
+    <div class="seg" id="themeSeg" role="radiogroup" aria-label="Tema" style="margin:12px 0 0">
+      <button type="button" role="radio" data-th="">Sistema</button>
+      <button type="button" role="radio" data-th="light">Claro</button>
+      <button type="button" role="radio" data-th="dark">Oscuro</button>
+    </div>
+  </section>
 
-  <h2 style="margin:32px 0 4px">Copia de seguridad</h2>
-  <p class="note">Tus datos se guardan solo en este móvil. Si borras los datos del navegador o cambias de móvil, se pierden. Haz una copia de vez en cuando.</p>
-  <div class="row" style="margin-top:10px">
-    <button class="ghost" id="expBtn" type="button">Guardar copia</button>
-    <button class="ghost" id="impBtn" type="button">Restaurar copia</button>
-  </div>
-  <input type="file" id="impFile" accept="application/json,.json" hidden>
-  <p class="note" style="margin-top:24px">Datos de productos: Open Food Facts (base abierta y colaborativa). Alimentos comunes: valores aproximados de tablas USDA.</p>
+  <section class="card">
+    <h2>Mis alimentos</h2>
+    <p class="note">Los que creaste tú. Salen en la búsqueda y al escanear su código.</p>
+    <div id="myFoods"></div>
+  </section>
+
+  <section class="card">
+    <h2>Copia de seguridad</h2>
+    <p class="note">Tus datos se guardan solo en este móvil. Si borras los datos del navegador o cambias de móvil, se pierden. Haz una copia de vez en cuando.</p>
+    <div class="row" style="margin-top:12px">
+      <button class="ghost" id="expBtn" type="button" style="background:var(--bg)">Guardar copia</button>
+      <button class="ghost" id="impBtn" type="button" style="background:var(--bg)">Restaurar copia</button>
+    </div>
+    <input type="file" id="impFile" accept="application/json,.json" hidden>
+  </section>
+
+  <section class="card">
+    <div class="about"><img src="icon.svg" alt=""><div><b>CalCount</b><p class="note" id="appVer"></p></div></div>
+    <p class="credit">Creada por <b>Elian Alejandro Montalvo Moreno</b></p>
+    <p class="note" style="margin-top:10px">Datos de productos: Open Food Facts (base abierta y colaborativa). Alimentos comunes: valores aproximados de tablas USDA. Tipografía Outfit (licencia OFL).</p>
+  </section>
 </main>
 
-<div class="dock"><div class="wrap">
-  <button class="sec" id="dockSearch">Buscar</button>
-  <button class="pri" id="dockScan">Escanear</button>
-</div></div>
+<button class="fab" id="fab" aria-label="Registrar"><svg class="ic"><use href="#i-plus"/></svg></button>
 
 <nav class="tabs">
-  <button data-v="hoy" aria-current="page">Diario</button>
-  <button data-v="perfil">Perfil</button>
+  <button data-v="hoy" aria-current="page"><svg class="ic"><use href="#i-book"/></svg>Diario</button>
+  <button data-v="plan"><svg class="ic"><use href="#i-cal"/></svg>Plan</button>
+  <button data-v="prog"><svg class="ic"><use href="#i-chart"/></svg>Progreso</button>
+  <button data-v="perfil"><svg class="ic"><use href="#i-user"/></svg>Perfil</button>
 </nav>
+
+<!-- Menú del botón + -->
+<dialog id="actions" class="bs"><div class="sheet">
+  <div class="grab"></div>
+  <div class="head"><h2>Registrar</h2><button class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="tiles">
+    <button class="tile" data-act="escanear"><svg class="ic l"><use href="#i-scan"/></svg><b>Escanear código</b></button>
+    <button class="tile" data-act="buscar"><svg class="ic l"><use href="#i-search"/></svg><b>Buscar alimento</b></button>
+    <button class="tile" data-act="crear"><svg class="ic l"><use href="#i-pen"/></svg><b>Crear alimento</b></button>
+    <button class="tile" data-act="agua"><svg class="ic l"><use href="#i-drop"/></svg><b>Vaso de agua</b></button>
+  </div>
+</div></dialog>
 
 <!-- Añadir alimento -->
 <dialog id="add"><div class="sheet">
-  <div class="head"><h2>Añadir a <select id="addMeal" style="display:inline;width:auto;height:40px"></select></h2><button class="icon" data-close aria-label="Cerrar">✕</button></div>
+  <div class="head"><h2>Añadir a <select id="addMeal" style="display:inline;width:auto;height:40px;padding:0 10px;font-weight:700"></select></h2><button class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="seg" role="tablist">
     <button role="tab" data-t="buscar" aria-selected="true">Buscar</button>
     <button role="tab" data-t="escanear" aria-selected="false">Escanear</button>
@@ -116,8 +214,8 @@
     </section>
     <section id="t-escanear" hidden>
       <div class="cam"><video id="vid" playsinline muted></video><div class="aim"></div></div>
-      <p id="scanMsg" class="mut">Apunta al código de barras del envase.</p>
-      <button class="ghost" id="torch" hidden>Linterna</button>
+      <p id="scanMsg" class="mut" style="margin-top:10px">Apunta al código de barras del envase.</p>
+      <button class="ghost" id="torch" hidden style="margin-top:8px"><svg class="ic s" style="vertical-align:-3px"><use href="#i-bolt"/></svg> Linterna</button>
       <form id="codeForm" class="row" style="margin-top:12px">
         <div><label for="code">O escribe el número del código</label><input id="code" inputmode="numeric" autocomplete="off"></div>
         <button class="btn" style="flex:0 0 auto">Buscar</button>
@@ -160,11 +258,12 @@
 </div></dialog>
 
 <!-- Cantidad -->
-<dialog id="qty"><form id="qf" class="sheet">
-  <div class="head"><h2 id="qName"></h2><button type="button" class="icon" data-close aria-label="Cerrar">✕</button></div>
+<dialog id="qty" class="bs"><form id="qf" class="sheet">
+  <div class="grab"></div>
+  <div class="head"><h2 id="qName"></h2><button type="button" class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="body">
-    <p id="qBrand" class="mut" style="margin:0"></p>
-    <div class="row" style="margin-top:6px">
+    <p id="qBrand" class="mut" style="margin:-6px 0 0"></p>
+    <div class="row" style="margin-top:4px">
       <div><label for="qAmt">Cantidad</label><input id="qAmt" type="number" inputmode="decimal" step="any" min="0" required></div>
       <div><label for="qUnit">Medida</label><select id="qUnit"></select></div>
     </div>

@@ -1,65 +1,147 @@
 // Pantallas y arranque. Los datos se cargan con Store.init() (js/store.js) antes de pintar.
-let profile = null, log = {}, custom = [], recent = [];
+let profile = null, log = {}, custom = [], recent = [], water = {};
 const save = (k, v) => Store.set(k, v);
+const APP_VER = '2.0';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
   {kcal:2000, p:120, c:225, f:65, fib:28, sug:50, sat:22, na:2300, k:3000, ca:1000, fe:12, mg:350, vc:80};
 window.calcGoals = calcGoals; // para pruebas
 
-// ---------- Vista del día ----------
+// ---------- Diario ----------
+const SHARE = {des:.25, com:.35, sna:.10, cen:.30}; // reparto de kcal por comida (paso 3 lo hará editable)
+const waterGoal = () => profile?.w ? Math.round(profile.w * 35 / 250) * 250 : 2500;
 const bar = (n, v, g, u, k, lim) => {
   const over = lim && v > g;
   return `<div class="bar ${k}${over ? ' over' : ''}"><div class="bl"><span>${n}</span><span>${fmt(v)} / ${fmt(g)} ${u}${lim ? ' máx' : ''}</span></div>
-  <div class="track${lim != null ? ' light' : ''}"><i style="width:${g ? Math.min(100, v / g * 100) : 0}%"></i></div></div>`;
+  <div class="track"><i style="width:${g ? Math.min(100, v / g * 100) : 0}%"></i></div></div>`;
 };
-function renderDay() {
-  const items = log[day] || [], t = sum(items), G = goals();
-  $('#dateLbl').textContent = dayLabel(day);
-  $('#todayBtn').hidden = day === ymd(new Date());
-  const ring = $('#ring');
-  ring.style.setProperty('--pc', Math.min(1, t.kcal / G.kcal));
-  ring.style.setProperty('--rc', t.kcal > G.kcal ? 'var(--over)' : 'var(--cal)');
-  $('#eaten').textContent = Math.round(t.kcal);
-  $('#goalK').textContent = G.kcal;
-  const left = Math.round(G.kcal - t.kcal);
-  $('#left').textContent = left >= 0 ? `Te quedan ${left} kcal` : `Te pasaste ${-left} kcal`;
-  $('#macros').innerHTML = MAC.map(([k, n, u]) => bar(n, t[k], G[k], u, k)).join('');
-  $('#micros').innerHTML = MIC.map(([k, n, u, lim]) => bar(n, t[k], G[k], u, k, lim)).join('');
-  $('#meals').innerHTML = MEALS.map(([m, n]) => {
-    const es = items.filter(e => e.meal === m);
-    return `<section class="meal"><header><h3>${n}</h3><span>${Math.round(sum(es).kcal)} kcal</span>
-      <button class="add" data-add="${m}" aria-label="Añadir a ${n}">+</button></header>
-      ${es.map(e => `<button class="item" data-e="${e.id}"><span><b>${esc(e.food.name)}</b>
-        <small>${esc([e.food.brand, fmtUnit(e)].filter(Boolean).join(' · '))}</small></span>
-        <span>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button>`).join('')}</section>`;
+const dayKcal = d => sum(log[d] || []).kcal;
+// Días seguidos con algo registrado, contando hasta hoy (o hasta ayer si hoy aún está vacío).
+function streak() {
+  let d = ymd(new Date()), n = 0;
+  if (!(log[d] || []).length) d = shift(d, -1);
+  while ((log[d] || []).length) { n++; d = shift(d, -1) }
+  return n;
+}
+function renderWeek() {
+  const t = ymd(new Date()), m = monday(day), G = goals().kcal;
+  $('#days').innerHTML = Array.from({length:7}, (_, i) => {
+    const d = shift(m, i), k = dayKcal(d), has = (log[d] || []).length;
+    const cls = ['d', has && 'has', has && k >= G * .9 && k <= G * 1.1 && 'hit', d === t && 'today', d > t && 'fut'].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-d="${d}"${d === day ? ' aria-current="date"' : ''} aria-label="${esc(longDate(d))}">
+      <small>${'LMXJVSD'[i]}</small><b>${parse(d).getDate()}</b><i></i></button>`;
   }).join('');
 }
-$('#prevDay').onclick = () => { day = shift(day, -1); renderDay() };
-$('#nextDay').onclick = () => { day = shift(day, 1); renderDay() };
-$('#todayBtn').onclick = () => { day = ymd(new Date()); renderDay() };
+function renderDay() {
+  const items = log[day] || [], t = sum(items), G = goals(), today = ymd(new Date());
+  $('#dateLbl').textContent = dayLabel(day);
+  $('#dateSub').textContent = longDate(day);
+  $('#todayBtn').hidden = day === today;
+  const s = streak(); $('#streak span').textContent = s; $('#streak').classList.toggle('on', s > 0);
+  $('#streak').title = s === 1 ? '1 día seguido registrando' : `${s} días seguidos registrando`;
+  renderWeek();
+
+  const left = Math.round(G.kcal - t.kcal);
+  $('#kLeft').textContent = Math.abs(left);
+  $('#kLbl').textContent = left >= 0 ? 'kcal restantes' : 'kcal de más';
+  $('#kcalCard').classList.toggle('over', left < 0);
+  $('#kGoal').textContent = G.kcal; $('#kEaten').textContent = Math.round(t.kcal);
+  ring($('#kRing'), t.kcal / G.kcal, 108, 11, '<svg class="ic l"><use href="#i-flame"/></svg>');
+
+  if (!$('#macs').children.length) $('#macs').innerHTML = MAC.map(([k]) => `<div class="mac ${k}"><div class="v"></div><div class="n"></div><div class="ringbox"></div></div>`).join('');
+  for (const [k, n] of MAC) {
+    const el = $(`.mac.${k}`), r = Math.round(G[k] - t[k]);
+    el.classList.toggle('over', r < 0);
+    el.querySelector('.v').textContent = Math.abs(r) + ' g';
+    el.querySelector('.n').textContent = `${n} ${r < 0 ? 'de más' : 'restantes'}`;
+    ring(el.querySelector('.ringbox'), t[k] / G[k], 52, 6, '<b></b>');
+    el.querySelector('.ringbox b').textContent = Math.round(t[k] / G[k] * 100) + '%';
+  }
+
+  const w = water[day] || 0, wg = waterGoal();
+  $('#wNow').textContent = w; $('#wGoal').textContent = wg;
+  $('#glasses').innerHTML = Array.from({length:Math.ceil(wg / 250)}, (_, i) => `<i${i < w / 250 ? ' class="on"' : ''}></i>`).join('');
+  $('#wMinus').disabled = !w;
+
+  $('#micros').innerHTML = MIC.map(([k, n, u, lim]) => bar(n, t[k], G[k], u, k, lim)).join('');
+  $('#meals').innerHTML = MEALS.map(([m, n]) => {
+    const es = items.filter(e => e.meal === m), k = Math.round(sum(es).kcal), mg = Math.round(G.kcal * SHARE[m]);
+    return `<section class="meal"><header><h3>${n}</h3><span><b>${k}</b> / ${mg} kcal</span></header>
+      <div class="track"><i style="width:${Math.min(100, k / mg * 100)}%"></i></div>
+      ${es.length ? es.map(e => `<button class="item" data-e="${e.id}"><span><b>${esc(e.food.name)}</b>
+        <small>${esc([e.food.brand, fmtUnit(e)].filter(Boolean).join(' · '))}</small></span>
+        <span>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button>`).join('') : '<p class="empty">Sin registrar</p>'}
+      <button class="addrow" data-add="${m}"><svg class="ic s"><use href="#i-plus"/></svg>Añadir</button></section>`;
+  }).join('');
+}
+const goDay = d => { day = d; renderDay() };
+$('#days').onclick = e => { const b = e.target.closest('[data-d]'); if (b) goDay(b.dataset.d) };
+$('#prevWeek').onclick = () => goDay(shift(day, -7));
+$('#nextWeek').onclick = () => goDay(shift(day, 7));
+$('#todayBtn').onclick = () => goDay(ymd(new Date()));
+// Deslizar la tira de la semana cambia de semana.
+let sx = null;
+$('#week').addEventListener('touchstart', e => sx = e.touches[0].clientX, {passive:true});
+$('#week').addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) goDay(shift(day, dx < 0 ? 7 : -7)) });
 $('#meals').onclick = e => {
   const a = e.target.closest('[data-add]'), it = e.target.closest('[data-e]');
   if (a) openAdd(a.dataset.add, 'buscar');
   if (it) { const en = (log[day] || []).find(x => x.id === it.dataset.e); if (en) openQty(en.food, en) }
 };
 const mealNow = () => { const h = new Date().getHours(); return h < 11 ? 'des' : h < 17 ? 'com' : h < 20 ? 'sna' : 'cen' };
-$('#dockScan').onclick = () => openAdd(mealNow(), 'escanear');
-$('#dockSearch').onclick = () => openAdd(mealNow(), 'buscar');
 
-// ---------- Pestañas Diario / Perfil ----------
+// Agua: vasos de 250 ml por día.
+function addWater(ml) {
+  const prev = water[day] || 0, v = Math.max(0, prev + ml);
+  water[day] = v; if (!v) delete water[day];
+  save('water', water); buzz(); renderDay();
+  if (ml > 0) toast(`+${ml} ml de agua`, () => { water[day] = prev; if (!prev) delete water[day]; save('water', water); renderDay() });
+}
+$('#wPlus').onclick = () => addWater(250);
+$('#wMinus').onclick = () => addWater(-250);
+
+// Botón + y su menú.
+$('#fab').onclick = () => $('#actions').showModal();
+$('#actions').onclick = e => {
+  if (e.target === $('#actions')) return $('#actions').close(); // tocar fuera cierra
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  $('#actions').close();
+  if (view.cur !== 'hoy') view('hoy');
+  if (b.dataset.act === 'agua') addWater(250); else openAdd(mealNow(), b.dataset.act);
+};
+
+// ---------- Pestañas ----------
+const VIEWS = ['hoy', 'plan', 'prog', 'perfil'];
 function view(v) {
+  view.cur = v;
   $$('nav.tabs button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('#v-hoy').hidden = v !== 'hoy'; $('#v-perfil').hidden = v !== 'perfil';
-  $('.dock').hidden = v !== 'hoy'; $('.top').hidden = v !== 'hoy';
-  if (v === 'perfil') renderProfile(); else renderDay();
+  for (const x of VIEWS) $('#v-' + x).hidden = x !== v;
+  $('#top').hidden = v !== 'hoy'; $('#fab').hidden = v !== 'hoy';
+  if (v === 'perfil') renderProfile(); else if (v === 'hoy') renderDay();
   scrollTo(0, 0);
 }
 $$('nav.tabs button').forEach(b => b.onclick = () => view(b.dataset.v));
 
+// ---------- Tema ----------
+function setTheme(t) {
+  if (t) { localStorage.setItem('cc_theme', t); document.documentElement.dataset.theme = t }
+  else { localStorage.removeItem('cc_theme'); delete document.documentElement.dataset.theme }
+  paintTheme();
+}
+function paintTheme() {
+  const t = localStorage.getItem('cc_theme') || '';
+  const dark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
+  $('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
+  $$('#themeSeg button').forEach(b => b.setAttribute('aria-checked', b.dataset.th === t));
+}
+$('#themeSeg').onclick = e => { const b = e.target.closest('[data-th]'); if (b) setTheme(b.dataset.th) };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+
 // ---------- Diálogos ----------
 const mealOpts = sel => MEALS.map(([m, n]) => `<option value="${m}"${m === sel ? ' selected' : ''}>${n}</option>`).join('');
 $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$$('dialog.bs').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close() }));
 $('#add').addEventListener('close', stopScan);
 
 let tab = 'buscar';
@@ -72,12 +154,12 @@ function openAdd(meal, t) {
 }
 function setTab(t) {
   tab = t;
-  $$('.seg button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  $$('#add .seg button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
   for (const s of ['buscar','escanear','crear']) $('#t-' + s).hidden = s !== t;
   if (t === 'escanear') startScan(); else stopScan();
   if (t === 'buscar') setTimeout(() => $('#q').focus(), 50);
 }
-$$('.seg button').forEach(b => b.onclick = () => setTab(b.dataset.t));
+$$('#add .seg button').forEach(b => b.onclick = () => setTab(b.dataset.t));
 
 // ---------- Búsqueda ----------
 const resRow = (f, i, list) => `<button class="res" data-i="${i}" data-l="${list}">${f.img ? `<img src="${esc(f.img)}" alt="" loading="lazy">` : ''}
@@ -241,13 +323,15 @@ $('#qf').onsubmit = e => {
     save('recent', recent);
   }
   save('log', log);
-  $('#qty').close(); $('#add').close();
-  toast(cur.entry ? 'Guardado' : 'Añadido');
+  $('#qty').close(); $('#add').close(); buzz();
+  if (cur.entry) toast('Guardado');
+  else { const id = list[list.length - 1].id, d = day; toast(`Añadido a ${MEALS.find(x => x[0] === meal)[1]}`, () => { log[d] = (log[d] || []).filter(x => x.id !== id); save('log', log); renderDay() }) }
   renderDay();
 };
 $('#qDel').onclick = () => {
-  log[day] = (log[day] || []).filter(x => x.id !== cur.entry.id);
-  save('log', log); $('#qty').close(); renderDay(); toast('Eliminado');
+  const list = log[day] || [], i = list.findIndex(x => x.id === cur.entry.id), en = list[i], d = day;
+  list.splice(i, 1); save('log', log); $('#qty').close(); renderDay();
+  toast('Eliminado', () => { (log[d] ||= []).splice(i, 0, en); save('log', log); renderDay() });
 };
 
 // ---------- Perfil ----------
@@ -267,6 +351,7 @@ function showGoals() {
 }
 function renderProfile() {
   $('#welcome').hidden = !!profile;
+  $('#appVer').textContent = 'Versión ' + APP_VER + ' · tus datos se quedan en este móvil';
   if (profile) {
     for (const [k, id] of Object.entries(P_IDS)) $('#' + id).value = profile[k];
     const o = profile.ov || {};
@@ -288,7 +373,7 @@ $('#myFoods').onclick = e => {
 
 // ---------- Copia de seguridad ----------
 $('#expBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify({app:'calcount', v:2, profile, log, custom, recent})], {type:'application/json'});
+  const blob = new Blob([JSON.stringify({app:'calcount', v:2, profile, log, custom, recent, water})], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `calcount-copia-${ymd(new Date())}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -300,15 +385,16 @@ $('#impFile').onchange = async e => {
     const d = JSON.parse(await file.text());
     if (!['calcount','fitcal','mi-nutri'].includes(d.app) || typeof d.log !== 'object') throw 0;
     if (!confirm('Esto reemplaza todos los datos de este móvil por los de la copia. ¿Seguir?')) return;
-    profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || [];
-    save('profile', profile); save('log', log); save('custom', custom); save('recent', recent);
+    profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {};
+    save('profile', profile); save('log', log); save('custom', custom); save('recent', recent); save('water', water);
     toast('Copia restaurada'); renderProfile();
   } catch { toast('Ese archivo no es una copia válida') }
 };
 
 // ---------- Arranque ----------
 Store.init().then(d => {
-  profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || [];
+  profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {};
+  paintTheme();
   if (profile) view('hoy'); else view('perfil');
 });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
