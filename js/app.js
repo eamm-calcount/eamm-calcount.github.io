@@ -123,6 +123,32 @@ function view(v) {
 }
 $$('nav.tabs button').forEach(b => b.onclick = () => view(b.dataset.v));
 
+// ---------- Instalar en la pantalla de inicio ----------
+// Android/Chrome: botón con el aviso nativo. iPhone: pasos de Safari (Safari borra los datos de webs no instaladas sin uso en 7 días).
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall() });
+addEventListener('appinstalled', () => { installEvt = null; paintInstall() });
+function installHTML() {
+  if (isIOS) return `<ol><li>En <b>Safari</b>, toca <b>Compartir</b> <svg class="ic s" style="vertical-align:-3px"><use href="#i-share"/></svg></li>
+    <li>Elige <b>Añadir a pantalla de inicio</b></li><li>Abre CalCount desde el icono</li></ol>
+    <p class="note" style="margin-top:8px">En iPhone, instálala para que tus datos no se borren.</p>`;
+  if (installEvt) return '<p class="note">Úsala como una app: pantalla completa, sin conexión y con su icono.</p><button class="btn" data-install>Instalar</button>';
+  return '<ol><li>En <b>Chrome</b>, abre el menú <b>⋮</b></li><li>Toca <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b></li></ol>';
+}
+function paintInstall() {
+  const show = !installed();
+  $('#installCard').hidden = !show || !!localStorage.getItem('cc_noinstall');
+  $('#installCard2').hidden = !show;
+  if (show) $('#installBody').innerHTML = $('#installBody2').innerHTML = installHTML();
+}
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-install]') || !installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice; installEvt = null; paintInstall();
+});
+$('#installX').onclick = () => { localStorage.setItem('cc_noinstall', '1'); paintInstall() };
+
 // ---------- Tema ----------
 function setTheme(t) {
   if (t) { localStorage.setItem('cc_theme', t); document.documentElement.dataset.theme = t }
@@ -229,12 +255,20 @@ function notFound(code, f, msg) {
 }
 $('#codeForm').onsubmit = e => { e.preventDefault(); lookup($('#code').value) };
 
-// ---------- Escáner (BarcodeDetector nativo de Chrome Android) ----------
+// ---------- Escáner ----------
+// Chrome en Android trae BarcodeDetector. Safari (iPhone) no: se carga el lector ZXing local (vendor/zxing, ~1 MB) la primera vez.
+let zx = null;
+const loadZXing = () => zx ||= new Promise((ok, ko) => {
+  const sc = document.createElement('script'); sc.src = 'vendor/zxing/polyfill.js';
+  sc.onload = () => { BarcodeDetectionAPI.setZXingModuleOverrides({locateFile: (f, pre) => f.endsWith('.wasm') ? new URL('vendor/zxing/' + f, location.href).href : pre + f}); ok() };
+  sc.onerror = () => { zx = null; ko(new Error('zxing')) };
+  document.head.append(sc);
+});
 let stream = null, scanning = false, track = null, torchOn = false;
 async function startScan() {
   if (stream) return;
-  if (!('BarcodeDetector' in window)) { $('#scanMsg').textContent = 'Este navegador no puede leer códigos. Usa Chrome en Android o escribe el número abajo.'; return }
   try {
+    if (!('BarcodeDetector' in window)) { $('#scanMsg').textContent = 'Preparando el lector…'; await loadZXing() }
     const want = ['ean_13','ean_8','upc_a','upc_e','qr_code','code_128'];
     const ok = await BarcodeDetector.getSupportedFormats();
     const det = new BarcodeDetector({formats:want.filter(f => ok.includes(f))});
@@ -255,7 +289,8 @@ async function startScan() {
     tick();
   } catch (e) {
     stopScan();
-    $('#scanMsg').textContent = e.name === 'NotAllowedError' ? 'Sin permiso de cámara. Actívalo en los ajustes del navegador para esta web.' : 'No se pudo abrir la cámara.';
+    $('#scanMsg').textContent = e.name === 'NotAllowedError' ? 'Sin permiso de cámara. Actívalo en los ajustes del navegador para esta web.'
+      : e.message === 'zxing' ? 'No se pudo cargar el lector. Conéctate a internet una vez o escribe el número abajo.' : 'No se pudo abrir la cámara.';
   }
 }
 function stopScan() {
@@ -394,7 +429,7 @@ $('#impFile').onchange = async e => {
 // ---------- Arranque ----------
 Store.init().then(d => {
   profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {};
-  paintTheme();
+  paintTheme(); paintInstall();
   if (profile) view('hoy'); else view('perfil');
 });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

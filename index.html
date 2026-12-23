@@ -21,7 +21,7 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="stylesheet" href="css/app.css?v=4">
 </head>
 <body>
 
@@ -43,6 +43,8 @@
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
   <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/></symbol>
 </svg>
 
@@ -60,6 +62,12 @@
 </div></header>
 
 <main id="v-hoy" class="wrap">
+  <section class="card install" id="installCard" hidden>
+    <svg class="ic l"><use href="#i-phone"/></svg>
+    <div><h2>Instala CalCount</h2><div id="installBody"></div></div>
+    <button class="icon" id="installX" aria-label="Ocultar" style="margin:-10px -10px 0 0"><svg class="ic s"><use href="#i-x"/></svg></button>
+  </section>
+
   <section class="card kcal" id="kcalCard">
     <div>
       <div class="big num" id="kLeft">0</div>
@@ -106,6 +114,10 @@
 <main id="v-perfil" class="wrap" hidden>
   <h1 class="ptitle">Perfil</h1>
   <p class="note" id="welcome" hidden style="margin:-6px 0 14px">Rellena tus datos para calcular tus calorías y macros diarios.</p>
+  <section class="card install" id="installCard2" hidden>
+    <svg class="ic l"><use href="#i-phone"/></svg>
+    <div><h2>Instala CalCount</h2><div id="installBody2"></div></div>
+  </section>
   <form id="pf" class="card">
     <h2>Tus datos y objetivos</h2>
     <div class="grid2">
@@ -282,10 +294,10 @@
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=3"></script>
-<script src="js/ui.js?v=3"></script>
-<script src="js/nutrition.js?v=3"></script>
-<script src="js/store.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="foods.js?v=4"></script>
+<script src="js/ui.js?v=4"></script>
+<script src="js/nutrition.js?v=4"></script>
+<script src="js/store.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
