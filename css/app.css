@@ -222,3 +222,78 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 .install ol{margin:8px 0 0;padding-left:20px;font-size:14px;color:var(--mut)}
 .install ol b{color:var(--ink)}
 .install .btn{margin-top:12px;height:44px;padding:0 18px}
+
+/* ---------- Añadir: cabecera, buscador, chips, menú ⋮ ---------- */
+.addh{display:flex;align-items:center;gap:6px;font-size:18px!important;font-weight:600;min-width:0}
+.addh select{width:auto;height:38px;padding:0 34px 0 14px;border-radius:19px;font-weight:700;font-size:16px;color:var(--acc-ink);background:var(--acc-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23e3262d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;-webkit-appearance:none;min-width:0;text-overflow:ellipsis}
+.menuwrap{position:relative}
+.menu{position:absolute;right:4px;top:48px;z-index:5;min-width:220px;padding:6px;border-radius:20px;background:var(--sheet);box-shadow:0 10px 40px #0003,inset 0 0 0 1px var(--edge);animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(-4px)}}
+.menu button{display:flex;align-items:center;gap:12px;width:100%;height:48px;padding:0 14px;border-radius:14px;font-weight:500;text-align:left}
+.menu button:active{background:var(--field)}
+.menu .ic{color:var(--acc)}
+.sbar{display:flex;align-items:center;gap:4px;padding:0 10px 0 16px}
+.sbar input{flex:1}
+.sbar .icon .ic{color:var(--mut)}
+.chips{display:flex;gap:8px;padding:12px 16px 4px;overflow-x:auto;scrollbar-width:none}
+.chips button{height:36px;padding:0 16px;border-radius:18px;font-weight:600;font-size:14px;background:var(--field);color:var(--mut);white-space:nowrap;transition:background .15s,color .15s}
+.chips button[aria-selected=true]{background:var(--ink);color:var(--sheet)}
+.ptl{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:6px 0 6px}
+.pad{padding:18px 4px}
+.sm{height:36px;padding:0 14px;border-radius:18px;font-size:14px}
+
+/* Fila de resultado: toca para elegir cantidad, + para añadir la ración al momento */
+.res .rmain{flex:1;display:flex;gap:12px;align-items:center;text-align:left;min-width:0;min-height:44px}
+.res .rmain span{display:grid;min-width:0}
+.res .rmain b{overflow:hidden;text-overflow:ellipsis}
+.qadd{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--acc-soft);color:var(--acc-ink);transition:transform .12s}
+.qadd:active{transform:scale(.88);background:var(--acc);color:var(--on-acc)}
+.qadd .ic{stroke-width:2.6}
+.star[aria-pressed=true]{color:var(--acc)}
+.star[aria-pressed=true] .ic{fill:var(--acc)}
+
+/* Voz o texto */
+.vbox{position:relative;margin-top:12px}
+.vbox textarea{height:auto;min-height:104px;padding:14px 64px 14px 16px;resize:none;line-height:1.4}
+.vmic{position:absolute;right:10px;bottom:10px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc)}
+.vmic.on{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px var(--glow)}}
+#vList{margin-top:8px}
+.vit,.ri{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.vit .vn,.ri .vn{flex:1;display:grid;min-width:0}
+.vit .vn b,.ri .vn b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vit .vn small,.ri .vn small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vit.miss .vn b{color:var(--mut)}
+.vg{display:flex;align-items:center;gap:4px;margin:0;color:var(--mut)}
+.vg input{width:70px;height:40px;padding:0 8px;text-align:right;border-radius:12px}
+.vk{min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.vk::after{content:' kcal';font-size:11px;font-weight:400;color:var(--mut)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid3 label{font-size:13px}
+@media(prefers-reduced-motion:reduce){.vmic.on,.menu{animation:none}}
+
+/* ---------- Receta ---------- */
+.res img.cover{object-fit:cover;background:var(--field)}
+.rphoto{display:grid;place-items:center;margin:4px 0 0;height:150px;border-radius:var(--r);border:2px dashed var(--line);background:var(--field);overflow:hidden;cursor:pointer;color:var(--mut)}
+.rphoto img{width:100%;height:100%;object-fit:cover}
+.rphoto span{display:grid;justify-items:center;gap:6px;font-weight:600}
+.rhd{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 2px}
+.rhd h3{font-size:18px;font-weight:700}
+.rpick{margin-top:10px}
+#rRes{display:grid}
+.rr{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 2px;border-bottom:1px solid var(--line);min-height:52px}
+.rr span{flex:1;display:grid;min-width:0}
+.rr b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr small{font-size:12px}
+.rr .ic{color:var(--acc)}
+.rweb{margin-top:10px}
+.rsum{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rsum small{font-size:13px}
+.rtab{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px;font-variant-numeric:tabular-nums}
+.rtab th{text-align:left;font-weight:500;padding:7px 0}
+.rtab th small{font-size:11px}
+.rtab td{text-align:right;padding:7px 0 7px 8px;white-space:nowrap}
+.rtab thead td{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.rtab tbody tr{border-top:1px solid var(--line)}
+.rtab tbody tr:nth-child(-n+4) th{font-weight:700}
+#rDel{margin-top:20px}

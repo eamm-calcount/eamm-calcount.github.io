@@ -21,7 +21,7 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=5">
+<link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body>
 
@@ -34,6 +34,7 @@
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h1.5l1.5-2h6l1.5 2H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></symbol>
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.7S6 9.2 6 13.7a6 6 0 0 0 12 0c0-4.5-6-11-6-11Z"/></symbol>
@@ -50,6 +51,9 @@
   <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5"/></symbol>
   <symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6Z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0M12 17.5V21M8.5 21h7"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8Z"/></symbol>
   <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/></symbol>
 </svg>
 
@@ -205,27 +209,45 @@
   <div class="tiles">
     <button class="tile" data-act="escanear"><svg class="ic l"><use href="#i-scan"/></svg><b>Escanear código</b></button>
     <button class="tile" data-act="buscar"><svg class="ic l"><use href="#i-search"/></svg><b>Buscar alimento</b></button>
-    <button class="tile" data-act="crear"><svg class="ic l"><use href="#i-pen"/></svg><b>Crear alimento</b></button>
+    <button class="tile" data-act="voz"><svg class="ic l"><use href="#i-mic"/></svg><b>Voz o texto</b></button>
     <button class="tile" data-act="agua"><svg class="ic l"><use href="#i-drop"/></svg><b>Vaso de agua</b></button>
   </div>
 </div></dialog>
 
-<!-- Añadir alimento -->
+<!-- Añadir alimento: buscador (con voz y escáner), Recientes / Favoritos / Creados y menú ⋮ -->
 <dialog id="add"><div class="sheet">
-  <div class="head"><h2>Añadir a <select id="addMeal" style="display:inline;width:auto;height:40px;padding:0 10px;font-weight:700"></select></h2><button class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="seg" role="tablist">
-    <button role="tab" data-t="buscar" aria-selected="true">Buscar</button>
-    <button role="tab" data-t="escanear" aria-selected="false">Escanear</button>
-    <button role="tab" data-t="crear" aria-selected="false">Crear</button>
+  <div class="head">
+    <button class="icon" id="addBack" aria-label="Volver"><svg class="ic"><use href="#i-left"/></svg></button>
+    <h2 class="addh">Añadir a <select id="addMeal" aria-label="Comida"></select></h2>
+    <div class="menuwrap">
+      <button class="icon" id="moreBtn" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false"><svg class="ic"><use href="#i-dots"/></svg></button>
+      <div class="menu" id="moreMenu" role="menu" hidden>
+        <button role="menuitem" data-m="crear"><svg class="ic s"><use href="#i-pen"/></svg>Crear alimento</button>
+        <button role="menuitem" data-m="receta"><svg class="ic s"><use href="#i-bowl"/></svg>Crear receta</button>
+        <button role="menuitem" data-m="manual"><svg class="ic s"><use href="#i-bolt"/></svg>Ingreso manual</button>
+      </div>
+    </div>
+  </div>
+  <div id="sbar">
+    <div class="sbar">
+      <input id="q" type="search" placeholder="Busca un alimento" autocomplete="off" aria-label="Buscar alimento">
+      <button class="icon" id="micBtn" aria-label="Registrar por voz o texto"><svg class="ic"><use href="#i-mic"/></svg></button>
+      <button class="icon" id="scanBtn" aria-label="Escanear código de barras"><svg class="ic"><use href="#i-scan"/></svg></button>
+    </div>
+    <div class="chips" id="chips" role="tablist">
+      <button role="tab" data-f="rec" aria-selected="true">Recientes</button>
+      <button role="tab" data-f="fav" aria-selected="false">Favoritos</button>
+      <button role="tab" data-f="mine" aria-selected="false">Creados</button>
+    </div>
   </div>
   <div class="body">
     <section id="t-buscar">
-      <input id="q" type="search" placeholder="Pechuga de pollo, arroz, yogur…" autocomplete="off" aria-label="Buscar alimento">
       <div id="results"></div>
-      <button class="ghost full" id="offBtn">Buscar productos de marca en internet</button>
+      <button class="ghost full" id="offBtn" hidden>Buscar productos de marca en internet</button>
       <div id="offRes"></div>
     </section>
     <section id="t-escanear" hidden>
+      <h3 class="ptl">Escanear código de barras</h3>
       <div class="cam"><video id="vid" playsinline muted></video><div class="aim"></div></div>
       <p id="scanMsg" class="mut" style="margin-top:10px">Apunta al código de barras del envase.</p>
       <button class="ghost" id="torch" hidden style="margin-top:8px"><svg class="ic s" style="vertical-align:-3px"><use href="#i-bolt"/></svg> Linterna</button>
@@ -234,7 +256,20 @@
         <button class="btn" style="flex:0 0 auto">Buscar</button>
       </form>
     </section>
+    <section id="t-voz" hidden>
+      <h3 class="ptl">Cuéntame qué comiste</h3>
+      <p class="note">Habla o escribe varias cosas a la vez, por ejemplo: «200 g de arroz, 2 huevos y un plátano».</p>
+      <div class="vbox">
+        <textarea id="vText" rows="3" placeholder="200 g de arroz, 2 huevos y un plátano" aria-label="Lo que comiste"></textarea>
+        <button class="vmic" id="vMic" type="button" aria-label="Dictar"><svg class="ic"><use href="#i-mic"/></svg></button>
+      </div>
+      <p class="note" id="vMsg"></p>
+      <button class="btn full" id="vGo" type="button">Analizar</button>
+      <div id="vList"></div>
+      <button class="btn full" id="vAdd" type="button" hidden>Añadir todo</button>
+    </section>
     <section id="t-crear" hidden>
+      <h3 class="ptl">Crear alimento</h3>
       <p class="note" id="crMsg">Copia los datos de la etiqueta. Solo hace falta el nombre y las calorías.</p>
       <form id="cf">
         <label for="cName">Nombre</label><input id="cName" required>
@@ -267,13 +302,56 @@
         <button class="btn full">Guardar alimento</button>
       </form>
     </section>
+    <section id="t-manual" hidden>
+      <h3 class="ptl">Ingreso manual</h3>
+      <p class="note">Para cuando sabes las calorías pero no el alimento (un plato fuera, una receta de otra persona…).</p>
+      <form id="mf">
+        <label for="mName">Descripción (opcional)</label><input id="mName" placeholder="Ingreso rápido">
+        <label for="m_kcal">Calorías (kcal)</label><input id="m_kcal" type="number" inputmode="decimal" step="any" min="0" required>
+        <div class="grid3">
+          <div><label for="m_p">Proteínas (g)</label><input id="m_p" type="number" inputmode="decimal" step="any" min="0"></div>
+          <div><label for="m_c">Carbos (g)</label><input id="m_c" type="number" inputmode="decimal" step="any" min="0"></div>
+          <div><label for="m_f">Grasas (g)</label><input id="m_f" type="number" inputmode="decimal" step="any" min="0"></div>
+        </div>
+        <p class="note" id="mCheck"></p>
+        <button class="btn full">Añadir</button>
+      </form>
+    </section>
   </div>
 </div></dialog>
+
+<!-- Crear receta -->
+<dialog id="recipe"><form id="rf" class="sheet" novalidate>
+  <div class="head">
+    <button type="button" class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button>
+    <h2 id="rTitle">Crear receta</h2>
+    <button class="btn sm" id="rSave">Guardar</button>
+  </div>
+  <div class="body">
+    <label class="rphoto"><input type="file" id="rPhoto" accept="image/*" hidden><img id="rImg" alt="" hidden>
+      <span id="rPhotoTxt"><svg class="ic l"><use href="#i-camera"/></svg>Añadir foto</span></label>
+    <label for="rName">Nombre de la receta</label><input id="rName" placeholder="Ensalada mixta" autocomplete="off">
+    <label for="rMeal">Comida</label><select id="rMeal"></select>
+    <div class="rhd"><h3>Ingredientes</h3><span class="mut" id="rCount"></span></div>
+    <div id="rIng"></div>
+    <div class="rpick">
+      <input id="rQ" type="search" placeholder="Añadir ingrediente: lechuga, tomate…" autocomplete="off" aria-label="Buscar ingrediente">
+      <div id="rRes"></div>
+    </div>
+    <div class="grid2">
+      <div><label for="rYield">Peso final (g)</label><input id="rYield" type="number" inputmode="decimal" step="any" min="1"></div>
+      <div><label for="rServ">Raciones</label><input id="rServ" type="number" inputmode="decimal" step="any" min="1" value="1"></div>
+    </div>
+    <p class="note" style="margin-top:6px">Peso final: opcional. Si al cocinar la receta pierde o gana agua, pésala entera y escríbelo para que los 100 g salgan exactos.</p>
+    <div id="rNut"></div>
+    <button type="button" class="ghost danger full" id="rDel" hidden>Borrar receta</button>
+  </div>
+</form></dialog>
 
 <!-- Cantidad -->
 <dialog id="qty" class="bs"><form id="qf" class="sheet">
   <div class="grab"></div>
-  <div class="head"><h2 id="qName"></h2><button type="button" class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="head"><h2 id="qName"></h2><button type="button" class="icon star" id="qFav" aria-label="Favorito" aria-pressed="false"><svg class="ic"><use href="#i-star"/></svg></button><button type="button" class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="body">
     <p id="qBrand" class="mut" style="margin:-6px 0 0"></p>
     <div class="row" style="margin-top:4px">
@@ -284,6 +362,7 @@
     <div class="prev" id="qPrev"></div>
     <div class="row" style="margin-top:16px">
       <button type="button" class="ghost danger" id="qDel" hidden>Eliminar</button>
+      <button type="button" class="ghost" id="qEdit" hidden>Editar receta</button>
       <button class="btn" id="qOk">Añadir</button>
     </div>
   </div>
@@ -295,10 +374,11 @@
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=5"></script>
-<script src="js/ui.js?v=5"></script>
-<script src="js/nutrition.js?v=5"></script>
-<script src="js/store.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="foods.js?v=6"></script>
+<script src="js/ui.js?v=6"></script>
+<script src="js/nutrition.js?v=6"></script>
+<script src="js/store.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
+<script src="js/recipe.js?v=6"></script>
 </body>
 </html>

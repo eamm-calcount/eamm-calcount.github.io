@@ -1,6 +1,7 @@
 // Pantallas y arranque. Los datos se cargan con Store.init() (js/store.js) antes de pintar.
-let profile = null, log = {}, custom = [], recent = [], water = {};
-const save = (k, v) => Store.set(k, v);
+let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [];
+let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
+const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
 const APP_VER = '2.0';
 let day = ymd(new Date());
 
@@ -107,7 +108,7 @@ $('#actions').onclick = e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   $('#actions').close();
   if (view.cur !== 'hoy') view('hoy');
-  if (b.dataset.act === 'agua') addWater(250); else openAdd(mealNow(), b.dataset.act);
+  if (b.dataset.act === 'agua') addWater(250); else { openAdd(mealNow(), b.dataset.act); if (b.dataset.act === 'voz') startVoice() }
 };
 
 // ---------- Pestañas ----------
@@ -165,66 +166,202 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme
 
 // ---------- Diálogos ----------
 const mealOpts = sel => MEALS.map(([m, n]) => `<option value="${m}"${m === sel ? ' selected' : ''}>${n}</option>`).join('');
+const mealName = m => (MEALS.find(x => x[0] === m) || [, 'Comida'])[1];
 $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $$('dialog.bs').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close() }));
-$('#add').addEventListener('close', stopScan);
+$('#add').addEventListener('close', () => { stopScan(); stopVoice() });
 
-let tab = 'buscar';
-function openAdd(meal, t) {
+// Mismo alimento = mismo nombre y marca (los ids de la tabla base pueden cambiar si la tabla crece).
+const fkey = f => norm(f.name) + '|' + norm(f.brand || '');
+const isFav = f => favs.some(x => fkey(x) === fkey(f));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// Todo registro pasa por aquí: añade al día abierto y devuelve la entrada.
+function addEntry(food, g, unit, meal) {
+  const {img, ...f} = food; // la foto no se guarda en el diario
+  const en = {id:uid(), meal, g, unit, food:f};
+  (log[day] ||= []).push(en);
+  if (food.src !== 'quick') { recent = [food, ...recent.filter(x => fkey(x) !== fkey(food))].slice(0, 60); save('recent', recent) }
+  save('log', log); buzz(); renderDay();
+  return en;
+}
+// Aviso con Deshacer para las entradas recién añadidas.
+function undoAdd(ens, msg) {
+  const d = day, ids = new Set(ens.map(e => e.id));
+  toast(msg, () => { log[d] = (log[d] || []).filter(x => !ids.has(x.id)); save('log', log); renderDay() });
+}
+// Ración por defecto: la primera medida del alimento, o 100 g.
+const defPortion = f => f.units.length ? [f.units[0][1], f.units[0][0]] : [100, null];
+
+let tab = 'buscar', filt = 'rec';
+function openAdd(meal, t = 'buscar') {
   $('#addMeal').innerHTML = mealOpts(meal);
-  $('#q').value = ''; $('#offRes').innerHTML = ''; $('#cf').reset(); $('#crMsg').textContent = 'Copia los datos de la etiqueta. Solo hace falta el nombre y las calorías.';
-  renderResults();
+  $('#q').value = ''; $('#offRes').innerHTML = ''; $('#cf').reset(); $('#mf').reset(); $('#mCheck').textContent = '';
+  $('#vText').value = ''; $('#vList').innerHTML = ''; $('#vAdd').hidden = true; $('#vMsg').textContent = '';
+  $('#crMsg').textContent = 'Copia los datos de la etiqueta. Solo hace falta el nombre y las calorías.';
+  setFilt('rec');
   $('#add').showModal();
   setTab(t);
 }
+const PANELS = ['buscar', 'escanear', 'voz', 'crear', 'manual'];
 function setTab(t) {
   tab = t;
-  $$('#add .seg button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
-  for (const s of ['buscar','escanear','crear']) $('#t-' + s).hidden = s !== t;
+  for (const s of PANELS) $('#t-' + s).hidden = s !== t;
+  $('#sbar').hidden = t !== 'buscar';
+  $('#moreMenu').hidden = true; $('#moreBtn').setAttribute('aria-expanded', false);
   if (t === 'escanear') startScan(); else stopScan();
+  if (t !== 'voz') stopVoice();
   if (t === 'buscar') setTimeout(() => $('#q').focus(), 50);
+  if (t === 'manual') setTimeout(() => $('#m_kcal').focus(), 50);
+  $('#add .body').scrollTop = 0;
 }
-$$('#add .seg button').forEach(b => b.onclick = () => setTab(b.dataset.t));
+// La flecha vuelve al buscador desde un panel; desde el buscador cierra.
+$('#addBack').onclick = () => tab === 'buscar' ? $('#add').close() : setTab('buscar');
+$('#scanBtn').onclick = () => setTab('escanear');
+$('#micBtn').onclick = () => { const q = $('#q').value.trim(); setTab('voz'); if (q) $('#vText').value = q; startVoice() };
+$('#moreBtn').onclick = e => { e.stopPropagation(); const m = $('#moreMenu'); m.hidden = !m.hidden; $('#moreBtn').setAttribute('aria-expanded', !m.hidden) };
+$('#add').addEventListener('click', e => { if (!e.target.closest('.menuwrap')) { $('#moreMenu').hidden = true; $('#moreBtn').setAttribute('aria-expanded', false) } });
+$('#moreMenu').onclick = e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  if (b.dataset.m === 'receta') { $('#moreMenu').hidden = true; openRecipe() } else setTab(b.dataset.m);
+};
 
 // ---------- Búsqueda ----------
-const resRow = (f, i, list) => `<button class="res" data-i="${i}" data-l="${list}">${f.img ? `<img src="${esc(f.img)}" alt="" loading="lazy">` : ''}
-  <span><b>${esc(f.name)}${f.src === 'custom' ? '<span class="tag">mío</span>' : ''}</b>
-  <small>${esc([f.brand, f.per.kcal != null ? Math.round(f.per.kcal) + ' kcal/100 g' : 'sin calorías', f.per.p != null ? 'P ' + fmt(f.per.p) + ' · C ' + fmt(f.per.c) + ' · G ' + fmt(f.per.f) : ''].filter(Boolean).join(' · '))}</small></span></button>`;
+const resRow = (f, i, list) => {
+  const [g, u] = defPortion(f), k = Math.round((f.per.kcal ?? 0) * g / 100);
+  const tag = f.src === 'recipe' ? '<span class="tag">receta</span>' : f.src === 'custom' ? '<span class="tag">mío</span>' : '';
+  return `<div class="res" data-i="${i}" data-l="${list}">
+  <button class="rmain">${f.img ? `<img src="${esc(f.img)}" alt="" loading="lazy"${f.src === 'recipe' ? ' class="cover"' : ''}>` : ''}<span><b>${esc(f.name)}${tag}</b>
+  <small>${esc([f.brand, `${k} kcal · ${u ? '1 ' + u : fmt(g) + ' g'}`].filter(Boolean).join(' · '))}</small></span></button>
+  <button class="qadd" aria-label="Añadir ${esc(f.name)}"><svg class="ic s"><use href="#i-plus"/></svg></button></div>`;
+};
 let shown = [], offShown = [];
+function setFilt(f) {
+  filt = f;
+  $$('#chips button').forEach(b => b.setAttribute('aria-selected', b.dataset.f === f));
+  renderResults();
+}
+$('#chips').onclick = e => { const b = e.target.closest('[data-f]'); if (b) setFilt(b.dataset.f) };
 function renderResults() {
   const q = norm($('#q').value.trim());
+  $('#chips').hidden = !!q; $('#offBtn').hidden = !q;
   if (!q) {
-    shown = recent.slice(0, 20);
-    $('#results').innerHTML = shown.length ? '<p class="sect">Recientes</p>' + shown.map((f, i) => resRow(f, i, 'l')).join('') : '<p class="note">Escribe para buscar entre alimentos comunes y los tuyos.</p>';
+    $('#offRes').innerHTML = '';
+    shown = filt === 'fav' ? favs : filt === 'mine' ? custom : recent.slice(0, 30);
+    const empty = {rec:'Aún no has registrado nada. Busca un alimento arriba.', fav:'Toca la estrella de un alimento para tenerlo aquí.',
+      mine:'Lo que crees desde el menú ⋮ (alimentos y recetas) aparece aquí.'}[filt];
+    $('#results').innerHTML = shown.length ? shown.map((f, i) => resRow(f, i, 'l')).join('') : `<p class="note pad">${empty}</p>`;
     return;
   }
   const words = q.split(/\s+/);
   const hit = f => { const s = norm(f.name + ' ' + (f.brand || '')); return words.every(w => s.includes(w)) };
-  shown = [...custom.filter(hit), ...base.filter(hit), ...recent.filter(f => f.src === 'off' && hit(f))].slice(0, 40);
-  $('#results').innerHTML = shown.length ? shown.map((f, i) => resRow(f, i, 'l')).join('') : '<p class="note">Nada en los alimentos comunes. Prueba en internet o créalo.</p>';
+  const seen = new Set();
+  shown = [...favs, ...custom, ...base, ...recent].filter(f => hit(f) && !seen.has(fkey(f)) && seen.add(fkey(f))).slice(0, 40);
+  $('#results').innerHTML = shown.length ? shown.map((f, i) => resRow(f, i, 'l')).join('') : '<p class="note pad">Nada en los alimentos comunes ni en los tuyos. Busca en internet o créalo desde ⋮.</p>';
 }
 $('#q').oninput = renderResults;
 $('#q').onkeydown = e => { if (e.key === 'Enter') searchOFF() };
 $('#t-buscar').onclick = e => {
   const r = e.target.closest('.res'); if (!r) return;
-  openQty((r.dataset.l === 'l' ? shown : offShown)[r.dataset.i]);
+  const f = (r.dataset.l === 'l' ? shown : offShown)[r.dataset.i];
+  if (e.target.closest('.qadd')) { // + rápido: ración por defecto, sin salir del buscador
+    const [g, u] = defPortion(f), meal = $('#addMeal').value;
+    undoAdd([addEntry(f, g, u, meal)], `${f.name} · ${mealName(meal)}`);
+  } else openQty(f);
 };
 
-
+// Productos de marca de Open Food Facts (solo los que traen calorías).
+async function fetchOFF(q) {
+  const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=25&fields=${OFF_FIELDS}`);
+  if (!r.ok) throw new Error(r.status);
+  return ((await r.json()).products || []).map(fromOFF).filter(f => f.per.kcal != null);
+}
 async function searchOFF() {
   const q = $('#q').value.trim(); if (!q) return;
-  $('#offRes').innerHTML = '<p class="note">Buscando…</p>';
+  $('#offRes').innerHTML = '<p class="note pad">Buscando…</p>';
   try {
-    const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=25&fields=${OFF_FIELDS}`);
-    if (!r.ok) throw new Error(r.status);
-    const d = await r.json();
-    offShown = (d.products || []).map(fromOFF).filter(f => f.per.kcal != null);
-    $('#offRes').innerHTML = offShown.length ? '<p class="sect">Productos de marca</p>' + offShown.map((f, i) => resRow(f, i, 'o')).join('') : '<p class="note">No se encontró nada. Puedes crearlo en la pestaña Crear.</p>';
+    offShown = await fetchOFF(q);
+    $('#offRes').innerHTML = offShown.length ? '<p class="sect">Productos de marca</p>' + offShown.map((f, i) => resRow(f, i, 'o')).join('') : '<p class="note pad">No se encontró nada. Puedes crearlo desde el menú ⋮.</p>';
   } catch {
-    $('#offRes').innerHTML = '<p class="note">No se pudo buscar en internet. Revisa la conexión o espera un minuto (la base limita las búsquedas seguidas).</p>';
+    $('#offRes').innerHTML = '<p class="note pad">No se pudo buscar en internet. Revisa la conexión o espera un minuto (la base limita las búsquedas seguidas).</p>';
   }
 }
 $('#offBtn').onclick = searchOFF;
+
+// ---------- Voz o texto ----------
+// Chrome dicta con la Web Speech API; Safari/iPhone no siempre: entonces vale el micrófono del teclado.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, vItems = [];
+function startVoice() {
+  if (!SR) { $('#vMsg').textContent = 'Aquí no se puede dictar: usa el micrófono del teclado o escríbelo.'; $('#vText').focus(); return }
+  if (rec) return;
+  const before = $('#vText').value.trim();
+  rec = new SR(); rec.lang = 'es-ES'; rec.interimResults = true; rec.continuous = false;
+  rec.onresult = e => { $('#vText').value = (before ? before + ', ' : '') + [...e.results].map(r => r[0].transcript).join(' ') };
+  rec.onerror = e => { $('#vMsg').textContent = e.error === 'not-allowed' ? 'Permite el micrófono para dictar, o escríbelo.' : 'No te he oído bien. Prueba otra vez o escríbelo.' };
+  rec.onend = () => { rec = null; $('#vMic').classList.remove('on'); if ($('#vText').value.trim() !== before) analyzeVoice() };
+  $('#vMic').classList.add('on'); $('#vMsg').textContent = 'Escuchando… di lo que comiste.';
+  try { rec.start() } catch { rec = null; $('#vMic').classList.remove('on') }
+}
+function stopVoice() { if (rec) { rec.onend = null; rec.abort(); rec = null } $('#vMic').classList.remove('on') }
+$('#vMic').onclick = () => rec ? rec.stop() : startVoice();
+function analyzeVoice() {
+  const seen = new Set(), foods = [...favs, ...custom, ...recent, ...base].filter(f => !seen.has(fkey(f)) && seen.add(fkey(f)));
+  vItems = parseMeal($('#vText').value, foods);
+  $('#vMsg').textContent = vItems.length ? 'Revisa las cantidades antes de añadir.' : 'Escribe o dicta algo primero.';
+  paintVoice();
+}
+const vTotal = () => {
+  const ok = vItems.filter(x => x.food && x.g > 0);
+  $('#vAdd').hidden = !ok.length;
+  $('#vAdd').textContent = `Añadir ${ok.length === 1 ? '1 alimento' : ok.length + ' alimentos'} · ${Math.round(ok.reduce((a, x) => a + (nut(x.food, x.g).kcal ?? 0), 0))} kcal`;
+};
+function paintVoice() {
+  const x = '<button type="button" class="icon" data-x aria-label="Quitar"><svg class="ic s"><use href="#i-x"/></svg></button>';
+  $('#vList').innerHTML = vItems.map((it, i) => it.food ? `<div class="vit" data-i="${i}">
+      <span class="vn"><b>${esc(it.food.name)}</b><small>«${esc(it.text)}»</small></span>
+      <label class="vg"><input type="number" inputmode="decimal" min="0" step="any" value="${Math.round(it.g)}" aria-label="Gramos de ${esc(it.food.name)}"><span>g</span></label>
+      <b class="vk">${Math.round(nut(it.food, it.g).kcal ?? 0)}</b>${x}</div>`
+    : `<div class="vit miss" data-i="${i}"><span class="vn"><b>«${esc(it.text)}»</b><small>No lo encuentro</small></span>
+      <button type="button" class="ghost sm" data-s>Buscar</button>${x}</div>`).join('');
+  vTotal();
+}
+$('#vGo').onclick = analyzeVoice;
+$('#vList').oninput = e => {
+  const r = e.target.closest('.vit'); if (!r || !e.target.matches('input')) return;
+  const it = vItems[r.dataset.i]; it.g = parseFloat(e.target.value) || 0; it.unit = null; // gramos a mano: sin medida
+  r.querySelector('.vk').textContent = Math.round(nut(it.food, it.g).kcal ?? 0);
+  vTotal();
+};
+$('#vList').onclick = e => {
+  const r = e.target.closest('.vit'); if (!r) return;
+  if (e.target.closest('[data-x]')) { vItems.splice(r.dataset.i, 1); paintVoice() }
+  else if (e.target.closest('[data-s]')) { const t = vItems[r.dataset.i].text; setTab('buscar'); $('#q').value = t; renderResults() }
+};
+$('#vAdd').onclick = () => {
+  const meal = $('#addMeal').value, ens = vItems.filter(x => x.food && x.g > 0).map(x => addEntry(x.food, x.g, x.unit, meal));
+  if (!ens.length) return;
+  $('#add').close();
+  undoAdd(ens, `${ens.length === 1 ? '1 alimento añadido' : ens.length + ' alimentos añadidos'} a ${mealName(meal)}`);
+};
+
+// ---------- Ingreso manual ----------
+const mNum = id => { const v = parseFloat($('#' + id).value); return isFinite(v) ? v : null };
+// Avisa si los macros no cuadran con las calorías (4/4/9 kcal por gramo).
+$('#mf').oninput = () => {
+  const k = mNum('m_kcal'), m = (mNum('m_p') ?? 0) * 4 + (mNum('m_c') ?? 0) * 4 + (mNum('m_f') ?? 0) * 9;
+  $('#mCheck').textContent = k && m && Math.abs(m - k) > Math.max(25, k * .15) ? `Ojo: esos macros suman ${Math.round(m)} kcal, no ${Math.round(k)}.` : '';
+};
+$('#mf').onsubmit = e => {
+  e.preventDefault();
+  const per = Object.fromEntries(KEYS.map(k => [k, null]));
+  Object.assign(per, {kcal:mNum('m_kcal') ?? 0, p:mNum('m_p') ?? 0, c:mNum('m_c') ?? 0, f:mNum('m_f') ?? 0});
+  // per vale para 100 g y se registra 100 g: así el diario muestra justo lo escrito.
+  const food = {id:'q' + uid(), src:'quick', name:$('#mName').value.trim() || 'Ingreso rápido', brand:'', per, units:[]};
+  const meal = $('#addMeal').value;
+  $('#add').close();
+  undoAdd([addEntry(food, 100, null, meal)], `Añadido a ${mealName(meal)}`);
+};
 
 async function lookup(code) {
   code = code.replace(/\D/g, '');
@@ -332,6 +469,8 @@ function openQty(food, entry) {
   $('#qMeal').innerHTML = mealOpts(entry ? entry.meal : $('#add').open ? $('#addMeal').value : mealNow());
   $('#qOk').textContent = entry ? 'Guardar' : 'Añadir';
   $('#qDel').hidden = !entry;
+  $('#qFav').setAttribute('aria-pressed', isFav(food));
+  $('#qEdit').hidden = !!entry || !(food.src === 'recipe' && custom.some(x => x.id === food.id));
   preview();
   $('#qty').showModal();
 }
@@ -348,19 +487,20 @@ $('#qf').onsubmit = e => {
   const g = grams(); if (!(g > 0)) { toast('Pon una cantidad'); return }
   const opt = $('#qUnit').selectedOptions[0];
   const unit = opt.dataset.n || null, meal = $('#qMeal').value;
-  const list = log[day] ||= [];
-  if (cur.entry) Object.assign(list.find(x => x.id === cur.entry.id), {g, unit, meal});
-  else {
-    const {img, ...food} = cur.food; // no guardar la imagen en el diario
-    list.push({id:Date.now().toString(36) + Math.random().toString(36).slice(2, 6), meal, g, unit, food});
-    recent = [cur.food, ...recent.filter(f => !(f.name === cur.food.name && (f.brand || '') === (cur.food.brand || '')))].slice(0, 60);
-    save('recent', recent);
+  if (cur.entry) {
+    Object.assign((log[day] || []).find(x => x.id === cur.entry.id), {g, unit, meal}); save('log', log);
+    $('#qty').close(); renderDay(); toast('Guardado'); return;
   }
-  save('log', log);
-  $('#qty').close(); $('#add').close(); buzz();
-  if (cur.entry) toast('Guardado');
-  else { const id = list[list.length - 1].id, d = day; toast(`Añadido a ${MEALS.find(x => x[0] === meal)[1]}`, () => { log[d] = (log[d] || []).filter(x => x.id !== id); save('log', log); renderDay() }) }
-  renderDay();
+  const en = addEntry(cur.food, g, unit, meal);
+  $('#qty').close(); $('#add').close();
+  undoAdd([en], `Añadido a ${mealName(meal)}`);
+};
+$('#qFav').onclick = () => {
+  const f = cur.food, on = isFav(f);
+  favs = on ? favs.filter(x => fkey(x) !== fkey(f)) : [f, ...favs]; save('favs', favs);
+  $('#qFav').setAttribute('aria-pressed', !on); buzz();
+  toast(on ? 'Quitado de favoritos' : 'Añadido a favoritos');
+  if ($('#add').open) renderResults();
 };
 $('#qDel').onclick = () => {
   const list = log[day] || [], i = list.findIndex(x => x.id === cur.entry.id), en = list[i], d = day;
@@ -407,7 +547,7 @@ $('#myFoods').onclick = e => {
 
 // ---------- Copia de seguridad ----------
 $('#expBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify({app:'calcount', v:2, profile, log, custom, recent, water})], {type:'application/json'});
+  const blob = new Blob([JSON.stringify({app:'calcount', v:2, profile, log, custom, recent, water, favs})], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `calcount-copia-${ymd(new Date())}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -419,16 +559,18 @@ $('#impFile').onchange = async e => {
     const d = JSON.parse(await file.text());
     if (!['calcount','fitcal','mi-nutri'].includes(d.app) || typeof d.log !== 'object') throw 0;
     if (!confirm('Esto reemplaza todos los datos de este móvil por los de la copia. ¿Seguir?')) return;
-    profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {};
-    save('profile', profile); save('log', log); save('custom', custom); save('recent', recent); save('water', water);
+    profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {}; favs = d.favs || [];
+    save('profile', profile); save('log', log); save('custom', custom); save('recent', recent); save('water', water); save('favs', favs);
     toast('Copia restaurada'); renderProfile();
   } catch { toast('Ese archivo no es una copia válida') }
 };
 
 // ---------- Arranque ----------
 Store.init().then(d => {
-  profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {};
+  profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {}; favs = d.favs || [];
+  ready = true;
   paintTheme(); paintInstall();
   if (profile) view('hoy'); else view('perfil');
 });
+if (/[?&]test/.test(location.search)) document.body.append(Object.assign(document.createElement('script'), {src:'js/selftest.js'}));
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
