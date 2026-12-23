@@ -1,6 +1,6 @@
 // Red primero (para recibir actualizaciones) y caché si no hay conexión.
-const V = 'calcount-v1';
-const FILES = ['./', 'index.html', 'foods.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const V = 'calcount-v2';
+const FILES = ['./', 'index.html', 'foods.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'css/app.css', 'js/ui.js', 'js/nutrition.js', 'js/store.js', 'js/app.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
