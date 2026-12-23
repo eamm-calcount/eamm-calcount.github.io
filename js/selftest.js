@@ -12,6 +12,15 @@
   pass &= ok(r2[1].food?.name === 'Leche entera', 'leche entera');
   pass &= ok(r2[2].food === null, 'desconocido sin alimento');
   pass &= ok(parseMeal('3 tomates', foods)[0].food?.name === 'Tomate', 'plural tomates');
+  // Objetivos: Mifflin-St Jeor, ritmo, suelo mínimo, keto y Katch-McArdle (números calculados a mano).
+  const near = (a, b) => Math.abs(a - b) <= 1;
+  const m = calcGoals({sex:'m', age:30, h:180, w:80, act:1.55, goal:'perder', rate:.5, diet:'eq', ov:{}});
+  pass &= ok(near(m.bmr, 1780) && near(m.tdee, 2759) && near(m.kcal, 2209) && m.p === 160, 'hombre perder 0,5');
+  const f = calcGoals({sex:'f', age:40, h:165, w:60, act:1.2, goal:'perder', rate:1, diet:'eq', ov:{}});
+  pass &= ok(f.floored && near(f.kcal, 1270), 'mujer: suelo = metabolismo basal');
+  pass &= ok(calcGoals({sex:'m', age:30, h:180, w:80, act:1.55, goal:'mantener', diet:'keto', ov:{}}).c === 25, 'keto 25 g');
+  pass &= ok(near(calcGoals({sex:'m', age:30, h:180, w:80, bf:20, act:1.2, goal:'mantener', diet:'eq', ov:{}}).bmr, 1752), 'Katch-McArdle');
+  pass &= ok(goalDate({goal:'perder', w:80, target:75, rate:.5}) instanceof Date && goalDate({goal:'perder', w:80, target:85, rate:.5}) === null, 'fecha meta');
   console.log(pass ? 'SELFTEST OK' : 'SELFTEST FALLA', r, r2);
   window.selftest = !!pass;
 })();

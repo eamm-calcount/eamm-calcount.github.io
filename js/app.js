@@ -2,7 +2,7 @@
 let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [];
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
 const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.0';
+const APP_VER = '2.1';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -10,7 +10,6 @@ const goals = () => profile ? calcGoals(profile) :
 window.calcGoals = calcGoals; // para pruebas
 
 // ---------- Diario ----------
-const SHARE = {des:.25, sn1:.10, com:.30, sna:.10, cen:.25}; // reparto de kcal por comida (paso 3 lo hará editable)
 const waterGoal = () => profile?.w ? Math.round(profile.w * 35 / 250) * 250 : 2500;
 const bar = (n, v, g, u, k, lim) => {
   const over = lim && v > g;
@@ -64,12 +63,14 @@ function renderDay() {
   $('#wMinus').disabled = !w;
 
   $('#micros').innerHTML = MIC.map(([k, n, u, lim]) => bar(n, t[k], G[k], u, k, lim)).join('');
-  $('#meals').innerHTML = MEALS.map(([m, n, ic]) => {
-    const es = items.filter(e => e.meal === m), T = sum(es), k = Math.round(T.kcal), mg = Math.round(G.kcal * SHARE[m]);
+  // Lo registrado en una comida que la persona ya quitó de su lista sale en "Otras", para no perderlo.
+  const ids = new Set(MEALS.map(x => x[0])), lost = items.some(e => !ids.has(e.meal));
+  $('#meals').innerHTML = [...MEALS, ...(lost ? [['_otras', 'Otras', 'cup', 0]] : [])].map(([m, n, ic, sh]) => {
+    const es = items.filter(e => m === '_otras' ? !ids.has(e.meal) : e.meal === m), T = sum(es), k = Math.round(T.kcal), mg = Math.round(G.kcal * sh);
     return `<section class="meal${es.length ? '' : ' empty'}"><header>
         <div class="wico"><svg class="ic"><use href="#i-${ic}"/></svg></div>
-        <div class="mh"><h3>${n}</h3><small><b>${k}</b> / ${mg} kcal${es.length ? ` · P ${Math.round(T.p)} · C ${Math.round(T.c)} · G ${Math.round(T.f)}` : ''}</small></div>
-        <button class="madd" data-add="${m}" aria-label="Añadir a ${n}"><svg class="ic"><use href="#i-plus"/></svg></button></header>
+        <div class="mh"><h3>${n}</h3><small><b>${k}</b>${mg ? ` / ${mg}` : ''} kcal${es.length ? ` · P ${Math.round(T.p)} · C ${Math.round(T.c)} · G ${Math.round(T.f)}` : ''}</small></div>
+        ${m === '_otras' ? '' : `<button class="madd" data-add="${m}" aria-label="Añadir a ${n}"><svg class="ic"><use href="#i-plus"/></svg></button>`}</header>
       ${es.map(e => `<button class="item" data-e="${e.id}"><span><b>${esc(e.food.name)}</b>
         <small>${esc([e.food.brand, fmtUnit(e)].filter(Boolean).join(' · '))}</small></span>
         <span>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button>`).join('')}</section>`;
@@ -89,7 +90,8 @@ $('#meals').onclick = e => {
   if (a) openAdd(a.dataset.add, 'buscar');
   if (it) { const en = (log[day] || []).find(x => x.id === it.dataset.e); if (en) openQty(en.food, en) }
 };
-const mealNow = () => { const h = new Date().getHours(); return h < 10 ? 'des' : h < 12 ? 'sn1' : h < 16 ? 'com' : h < 19 ? 'sna' : 'cen' };
+// La comida que toca ahora: la última cuya hora ya pasó (o la primera del día si aún es pronto).
+const mealNow = () => { const t = new Date().toTimeString().slice(0, 5); return (MEALS.filter(m => m[4] <= t).pop() || MEALS[0])[0] };
 
 // Agua: vasos de 250 ml por día.
 function addWater(ml) {
@@ -545,35 +547,40 @@ $('#qDel').onclick = () => {
 };
 
 // ---------- Perfil ----------
-const P_IDS = {sex:'sex', age:'age', h:'hgt', w:'wgt', act:'act', goal:'goal'};
-function readProfile() {
-  const n = id => { const v = parseFloat($('#' + id).value); return isFinite(v) ? v : null };
-  const p = {sex:$('#sex').value, age:n('age'), h:n('hgt'), w:n('wgt'), act:+$('#act').value, goal:$('#goal').value,
-    ov:{kcal:n('oK'), p:n('oP'), c:n('oC'), f:n('oF')}};
-  for (const k in p.ov) if (p.ov[k] == null) delete p.ov[k];
-  return p;
-}
-function showGoals() {
-  const p = readProfile();
-  const G = p.age && p.h && p.w ? calcGoals(p) : null;
-  $('#goalView').innerHTML = [['kcal','kcal'],['p','Proteínas'],['c','Carbos'],['f','Grasas']]
-    .map(([k, n]) => `<div><b>${G ? G[k] : '–'}</b><small>${n}${k === 'kcal' ? '' : ' (g)'}</small></div>`).join('');
-}
+const ACTS = {1.2:'Sedentario', 1.375:'Ligera', 1.55:'Moderada', 1.725:'Alta', 1.9:'Muy alta'};
+const GOALS = {perder:'Perder grasa', mantener:'Mantener peso', ganar:'Ganar músculo'};
 function renderProfile() {
-  $('#welcome').hidden = !!profile;
   $('#appVer').textContent = 'Versión ' + APP_VER + ' · tus datos se quedan en este móvil';
+  $('#planCard').hidden = !profile;
   if (profile) {
-    for (const [k, id] of Object.entries(P_IDS)) $('#' + id).value = profile[k];
-    const o = profile.ov || {};
+    const G = goals(), p = profile, gd = goalDate(p);
+    $('#pfName').textContent = p.name ? `Plan de ${p.name}` : 'Tu plan';
+    $('#pfSub').textContent = G.floored ? 'Tu objetivo se ha subido al mínimo seguro para tu metabolismo.' : `Mantenimiento: ${G.tdee} kcal · metabolismo basal: ${G.bmr} kcal`;
+    $('#goalView').innerHTML = [['kcal','kcal'],['p','Proteínas'],['c','Carbos'],['f','Grasas']]
+      .map(([k, n]) => `<div><b>${G[k]}</b><small>${n}${k === 'kcal' ? '' : ' (g)'}</small></div>`).join('');
+    $('#pfData').innerHTML = [
+      ['Objetivo', GOALS[p.goal] + (p.rate && p.goal !== 'mantener' ? ` · ${p.rate.toLocaleString("es")} kg/semana` : '')],
+      p.target && p.goal !== 'mantener' && ['Peso deseado', `${fmt(p.target)} kg${gd ? ' · hacia el ' + gd.toLocaleDateString('es', {day:'numeric', month:'short', year:'numeric'}) : ''}`],
+      ['Dieta', DIETS[p.diet || 'eq'][0]], ['Actividad', ACTS[p.act] || p.act],
+      ['Tú', `${p.sex === 'm' ? 'Hombre' : 'Mujer'} · ${ageOf(p)} años · ${fmt(p.h)} cm · ${fmt(p.w)} kg${p.bf ? ` · ${fmt(p.bf)} % grasa` : ''}`],
+      ['Comidas', MEALS.map(m => m[1]).join(', ')]
+    ].filter(Boolean).map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+    const o = p.ov || {};
     $('#oK').value = o.kcal ?? ''; $('#oP').value = o.p ?? ''; $('#oC').value = o.c ?? ''; $('#oF').value = o.f ?? '';
   }
-  showGoals();
   $('#myFoods').innerHTML = custom.length ? custom.map((f, i) => `<div class="res"><span><b>${esc(f.name)}</b>
     <small>${esc([f.brand, Math.round(f.per.kcal) + ' kcal/100 g', f.code].filter(Boolean).join(' · '))}</small></span>
     <button class="ghost danger" data-del="${i}">Borrar</button></div>`).join('') : '<p class="note">Aún no has creado ninguno.</p>';
 }
-$('#pf').oninput = showGoals;
-$('#pf').onsubmit = e => { e.preventDefault(); profile = readProfile(); save('profile', profile); toast('Objetivos guardados'); view('hoy') };
+$('#pf').onsubmit = e => {
+  e.preventDefault();
+  const n = id => { const v = parseFloat($('#' + id).value); return isFinite(v) ? v : null };
+  const ov = {kcal:n('oK'), p:n('oP'), c:n('oC'), f:n('oF')};
+  for (const k in ov) if (ov[k] == null) delete ov[k];
+  profile = {...profile, ov}; save('profile', profile); toast('Objetivos guardados'); renderProfile();
+};
+$('#redoBtn').onclick = () => openOnboarding(1);
+$('#mealsBtn').onclick = () => openOnboarding('meals');
 $('#myFoods').onclick = e => {
   const b = e.target.closest('[data-del]'); if (!b) return;
   const f = custom[b.dataset.del];
@@ -597,7 +604,7 @@ $('#impFile').onchange = async e => {
     if (!confirm('Esto reemplaza todos los datos de este móvil por los de la copia. ¿Seguir?')) return;
     profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {}; favs = d.favs || [];
     save('profile', profile); save('log', log); save('custom', custom); save('recent', recent); save('water', water); save('favs', favs);
-    toast('Copia restaurada'); renderProfile();
+    setMeals(profile); toast('Copia restaurada'); renderProfile(); if (!profile?.meals) openOnboarding();
   } catch { toast('Ese archivo no es una copia válida') }
 };
 
@@ -605,8 +612,9 @@ $('#impFile').onchange = async e => {
 Store.init().then(d => {
   profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {}; favs = d.favs || [];
   ready = true;
-  paintTheme(); paintInstall();
-  if (profile) view('hoy'); else view('perfil');
+  setMeals(profile); paintTheme(); paintInstall();
+  view(profile ? 'hoy' : 'perfil');
+  if (!profile?.meals) setTimeout(openOnboarding, document.getElementById("splash") ? window.SPLASH_MS : 0); // nuevo, o perfil de antes de elegir comidas
 });
 if (/[?&]test/.test(location.search)) document.body.append(Object.assign(document.createElement('script'), {src:'js/selftest.js'}));
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

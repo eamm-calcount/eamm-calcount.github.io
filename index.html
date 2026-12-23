@@ -21,9 +21,19 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=8">
+<link rel="stylesheet" href="css/app.css?v=9">
 </head>
 <body>
+<!-- Pantalla de apertura: sigue a la de Android (mismo rojo y logo) y dura unos 2 s. -->
+<div id="splash" aria-hidden="true">
+  <div class="splogo"><svg viewBox="0 0 120 120"><circle class="spbg" cx="60" cy="60" r="56"/><circle class="spfg" cx="60" cy="60" r="56" pathLength="100"/></svg><img src="logo-512.png" alt=""></div>
+  <b class="spname">CalCount</b>
+  <small class="spby">por Elian Alejandro Montalvo Moreno</small>
+</div>
+<script>
+  window.SPLASH_MS = matchMedia('(prefers-reduced-motion:reduce)').matches ? 300 : 2000;
+  setTimeout(() => document.getElementById('splash').remove(), window.SPLASH_MS);
+</script>
 
 <!-- Iconos (trazos propios, estilo línea) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -119,48 +129,33 @@
 
 <main id="v-perfil" class="wrap" hidden>
   <h1 class="ptitle">Perfil</h1>
-  <p class="note" id="welcome" hidden style="margin:-6px 0 14px">Rellena tus datos para calcular tus calorías y macros diarios.</p>
   <section class="card install" id="installCard2" hidden>
     <svg class="ic l"><use href="#i-phone"/></svg>
     <div><h2>Instala CalCount</h2><div id="installBody2"></div></div>
   </section>
-  <form id="pf" class="card">
-    <h2>Tus datos y objetivos</h2>
-    <div class="grid2">
-      <div><label for="sex">Sexo</label><select id="sex"><option value="m">Hombre</option><option value="f">Mujer</option></select></div>
-      <div><label for="age">Edad</label><input id="age" type="number" inputmode="numeric" min="14" max="100" required></div>
-      <div><label for="hgt">Altura (cm)</label><input id="hgt" type="number" inputmode="decimal" min="120" max="230" step="any" required></div>
-      <div><label for="wgt">Peso (kg)</label><input id="wgt" type="number" inputmode="decimal" min="30" max="300" step="any" required></div>
+  <section class="card" id="planCard">
+    <h2 id="pfName">Tu plan</h2>
+    <p class="note" id="pfSub"></p>
+    <div class="goalgrid" id="goalView"></div>
+    <div class="kv" id="pfData"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="ghost" id="redoBtn" type="button">Rehacer plan</button>
+      <button class="ghost" id="mealsBtn" type="button">Mis comidas</button>
     </div>
-    <label for="act">Actividad</label>
-    <select id="act">
-      <option value="1.2">Sedentario (poco o nada de ejercicio)</option>
-      <option value="1.375">Ligera (1-3 días de ejercicio)</option>
-      <option value="1.55">Moderada (3-5 días)</option>
-      <option value="1.725">Alta (6-7 días)</option>
-      <option value="1.9">Muy alta (trabajo físico + entreno)</option>
-    </select>
-    <label for="goal">Objetivo</label>
-    <select id="goal">
-      <option value="perder">Perder grasa (-20%)</option>
-      <option value="mantener">Mantener peso</option>
-      <option value="ganar">Ganar músculo (+10%)</option>
-    </select>
-    <div class="card" style="background:var(--bg);margin:16px 0 0">
-      <div class="goalgrid" id="goalView"></div>
-    </div>
-    <details>
+    <details id="ovBox">
       <summary>Ajustar objetivos a mano</summary>
-      <p class="note">Déjalo vacío para usar el cálculo automático. Si pones solo las calorías, los macros se recalculan.</p>
-      <div class="grid2">
-        <div><label for="oK">Calorías</label><input id="oK" type="number" inputmode="numeric" min="800" max="8000"></div>
-        <div><label for="oP">Proteínas (g)</label><input id="oP" type="number" inputmode="numeric" min="0" max="500"></div>
-        <div><label for="oC">Carbohidratos (g)</label><input id="oC" type="number" inputmode="numeric" min="0" max="1000"></div>
-        <div><label for="oF">Grasas (g)</label><input id="oF" type="number" inputmode="numeric" min="0" max="400"></div>
-      </div>
+      <form id="pf">
+        <p class="note">Déjalo vacío para usar el cálculo automático. Si pones solo las calorías, los macros se recalculan.</p>
+        <div class="grid2">
+          <div><label for="oK">Calorías</label><input id="oK" type="number" inputmode="numeric" min="800" max="8000"></div>
+          <div><label for="oP">Proteínas (g)</label><input id="oP" type="number" inputmode="numeric" min="0" max="500"></div>
+          <div><label for="oC">Carbohidratos (g)</label><input id="oC" type="number" inputmode="numeric" min="0" max="1000"></div>
+          <div><label for="oF">Grasas (g)</label><input id="oF" type="number" inputmode="numeric" min="0" max="400"></div>
+        </div>
+        <button class="btn full">Guardar</button>
+      </form>
     </details>
-    <button class="btn full">Guardar</button>
-  </form>
+  </section>
 
   <section class="card">
     <h2>Apariencia</h2>
@@ -188,7 +183,7 @@
   </section>
 
   <section class="card">
-    <div class="about"><img src="icon-192.png" alt=""><div><b>CalCount</b><p class="note" id="appVer"></p></div></div>
+    <div class="about"><img src="logo-192.png" alt=""><div><b>CalCount</b><p class="note" id="appVer"></p></div></div>
     <p class="credit">Creada por <b>Elian Alejandro Montalvo Moreno</b></p>
     <p class="note" style="margin-top:10px">Datos de productos: Open Food Facts (base abierta y colaborativa). Alimentos comunes: valores aproximados de tablas USDA. Tipografía Outfit (licencia OFL).</p>
   </section>
@@ -321,6 +316,16 @@
 </div></dialog>
 
 <!-- Crear receta -->
+<!-- Bienvenida y plan personal -->
+<dialog id="ob" class="ob"><div class="sheet">
+  <div class="obh">
+    <button class="icon" id="obBack" aria-label="Atrás"><svg class="ic"><use href="#i-left"/></svg></button>
+    <div class="obbar"><i id="obProg"></i></div>
+  </div>
+  <div class="body" id="obBody"></div>
+  <div class="obf"><button class="btn" id="obNext" type="button">Continuar</button></div>
+</div></dialog>
+
 <dialog id="recipe"><form id="rf" class="sheet" novalidate>
   <div class="head">
     <button type="button" class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button>
@@ -374,11 +379,12 @@
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=8"></script>
-<script src="js/ui.js?v=8"></script>
-<script src="js/nutrition.js?v=8"></script>
-<script src="js/store.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
-<script src="js/recipe.js?v=8"></script>
+<script src="foods.js?v=9"></script>
+<script src="js/ui.js?v=9"></script>
+<script src="js/nutrition.js?v=9"></script>
+<script src="js/store.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
+<script src="js/recipe.js?v=9"></script>
+<script src="js/onboarding.js?v=9"></script>
 </body>
 </html>

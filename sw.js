@@ -1,6 +1,6 @@
 // Red primero (para recibir actualizaciones) y caché si no hay conexión.
-const V = 'calcount-v8';
-const FILES = ['./', 'index.html', 'foods.js', 'manifest.webmanifest', 'favicon.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'css/app.css', 'js/ui.js', 'js/nutrition.js', 'js/store.js', 'js/app.js', 'js/recipe.js','fonts/outfit-latin.woff2','fonts/outfit-latin-ext.woff2'];
+const V = 'calcount-v9';
+const FILES = ['./', 'index.html', 'foods.js', 'manifest.webmanifest', 'favicon.png', 'apple-touch-icon.png', 'logo-192.png', 'logo-512.png', 'css/app.css', 'js/ui.js', 'js/nutrition.js', 'js/store.js', 'js/app.js', 'js/recipe.js','js/onboarding.js','fonts/outfit-latin.woff2','fonts/outfit-latin-ext.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));

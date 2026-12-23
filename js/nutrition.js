@@ -1,6 +1,20 @@
 // Datos y cálculos de nutrición.
-// [clave, nombre, icono]. 'com' y 'sna' conservan sus claves antiguas para no tocar el diario guardado.
-const MEALS = [['des','Desayuno','sunrise'],['sn1','Snack 1','apple'],['com','Almuerzo','bowl'],['sna','Snack 2','cup'],['cen','Cena','moon']];
+// Comidas de cada persona: profile.meals = [{id, n:nombre, t:'HH:MM', s:fracción de kcal}].
+// MEALS = [[id, nombre, icono, fracción, hora]], ordenadas por hora. Lo rellena setMeals() al cargar o guardar el perfil.
+// Las claves antiguas (des, sn1, com, sna, cen) se reutilizan para no perder lo ya registrado.
+const OLD_MEALS = {des:'Desayuno', sn1:'Media mañana', com:'Almuerzo', sna:'Merienda', cen:'Cena'};
+// Sugerencias: [nombre, hora, peso para repartir kcal, clave antigua]
+const MEAL_SUG = [['Desayuno','08:00',3,'des'],['Media mañana','11:00',1,'sn1'],['Almuerzo','14:00',4,'com'],['Comida','14:00',4,'com'],
+  ['Merienda','17:30',1,'sna'],['Pre-entreno','18:00',1],['Post-entreno','19:30',1.5],['Snack','16:00',1],['Cena','21:00',3,'cen'],['Recena','23:00',1]];
+const mealIcon = (n, t) => /cena/i.test(n) ? 'moon' : /almuerzo|comida/i.test(n) ? 'bowl' : +t.slice(0, 2) < 11 ? 'sunrise' : /entreno/i.test(n) ? 'bolt' : 'apple';
+let MEALS = [];
+const setMeals = p => { MEALS = (p?.meals || defMeals()).map(m => [m.id, m.n, mealIcon(m.n, m.t), m.s, m.t]) };
+// Reparto por pesos (comida principal pesa más que un snack); suma 1.
+function shareMeals(list) {
+  const w = list.map(m => (MEAL_SUG.find(x => x[0] === m.n) || [, , 1.5])[2]), tot = w.reduce((a, b) => a + b, 0);
+  return list.map((m, i) => ({...m, s:+(w[i] / tot).toFixed(3)}));
+}
+const defMeals = () => shareMeals([['Desayuno','08:00','des'],['Almuerzo','14:00','com'],['Cena','21:00','cen']].map(([n, t, id]) => ({id, n, t})));
 const MAC = [['p','Proteínas','g'],['c','Carbohidratos','g'],['f','Grasas','g']];
 // cuarto valor: 1 = es un límite máximo (pasarse es malo)
 const MIC = [['fib','Fibra','g',0],['sug','Azúcar','g',1],['sat','Grasa saturada','g',1],['na','Sodio','mg',1],
@@ -20,18 +34,48 @@ const fmt = v => v == null ? '–' : (Math.abs(v) < 10 && Math.round(v*10) % 10 
 const fmtUnit = e => { if (e.food.src === 'quick') return 'Ingreso manual'; const u = e.unit && e.food.units.find(x => x[0] === e.unit); return u ? `${fmt(e.g / u[1])} ${u[0]} (${fmt(e.g)} g)` : `${fmt(e.g)} g` };
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-// ---------- Objetivos (Mifflin-St Jeor) ----------
+// ---------- Objetivos ----------
+const DIETS = {eq:['Equilibrada','Reparto clásico: 30 % grasas, el resto hidratos'], prot:['Alta en proteína','Más proteína para cuidar el músculo'],
+  low:['Baja en hidratos','Hidratos al 25 %, más grasas'], keto:['Keto','Unos 25 g de hidratos al día'], lowfat:['Baja en grasa','Grasas al 20 %, más hidratos']};
+const ageOf = p => p.birth ? Math.floor((Date.now() - new Date(p.birth)) / 31557600000) : p.age;
+// BMR: Katch-McArdle si hay % de grasa, si no Mifflin-St Jeor. Ritmo (kg/semana) -> déficit o superávit de rate*7700/7 kcal.
 function calcGoals(p) {
-  const bmr = 10*p.w + 6.25*p.h - 5*p.age + (p.sex === 'm' ? 5 : -161);
-  const auto = Math.round(bmr * p.act * ({perder:0.8, mantener:1, ganar:1.1}[p.goal]));
-  const o = p.ov || {};
+  const age = ageOf(p), m = p.sex === 'm';
+  const lbm = p.bf ? p.w * (1 - p.bf / 100) : null;
+  const bmr = Math.round(lbm ? 370 + 21.6 * lbm : 10*p.w + 6.25*p.h - 5*age + (m ? 5 : -161));
+  const tdee = Math.round(bmr * p.act);
+  const floor = Math.max(bmr, m ? 1500 : 1200);
+  let auto, floored = false;
+  if (p.rate == null) auto = Math.round(tdee * ({perder:0.8, mantener:1, ganar:1.1}[p.goal])); // perfiles de antes de la v2.1
+  else {
+    const d = p.goal === 'mantener' ? 0 : p.rate * 7700 / 7 * (p.goal === 'perder' ? -1 : 1);
+    auto = Math.round(tdee + d);
+    if (p.goal === 'perder' && auto < floor) { auto = floor; floored = true }
+  }
+  const o = p.ov || {}, diet = p.diet || 'eq';
   const kcal = o.kcal || auto;
-  const prot = o.p ?? Math.round(p.w * (p.goal === 'perder' ? 2 : 1.8));
-  const fat = o.f ?? Math.round(kcal * 0.25 / 9);
-  const carb = o.c ?? Math.max(0, Math.round((kcal - prot*4 - fat*9) / 4));
-  const m = p.sex === 'm';
-  return {kcal, p:prot, c:carb, f:fat, fib:Math.round(kcal/1000*14), sug:Math.round(kcal*0.1/4), sat:Math.round(kcal*0.1/9),
-    na:2300, k:m?3400:2600, ca:1000, fe:m?8:18, mg:m?400:310, vc:m?90:75};
+  // Proteína por kg; al perder peso se calcula sobre el peso deseado si es menor.
+  const pw = p.goal === 'perder' && p.target && p.target < p.w ? p.target : p.w;
+  const gk = {perder:2, mantener:1.6, ganar:1.8}[p.goal] + (diet === 'prot' ? 0.4 : 0);
+  const prot = o.p ?? Math.round(pw * (diet === 'keto' ? 1.8 : gk));
+  let carb, fat;
+  if (diet === 'keto') { carb = o.c ?? 25; fat = o.f ?? Math.round((kcal - prot*4 - carb*4) / 9) }
+  else if (diet === 'low') { carb = o.c ?? Math.round(kcal * .25 / 4); fat = o.f ?? Math.round((kcal - prot*4 - carb*4) / 9) }
+  else {
+    fat = o.f ?? Math.round(kcal * (p.diet == null ? .25 : diet === 'lowfat' ? .2 : .3) / 9);
+    carb = o.c ?? Math.round((kcal - prot*4 - fat*9) / 4);
+  }
+  fat = Math.max(0, fat); carb = Math.max(0, carb);
+  const old = age > 50;
+  return {kcal, p:prot, c:carb, f:fat, bmr, tdee, floored,
+    fib:Math.round(kcal/1000*14), sug:Math.round(kcal*0.1/4), sat:Math.round(kcal*0.1/9),
+    na:2300, k:m?3400:2600, ca:(m ? age > 70 : old) ? 1200 : 1000, fe:m || old ? 8 : 18, mg:m ? (age > 30 ? 420 : 400) : (age > 30 ? 320 : 310), vc:m?90:75};
+}
+// Fecha estimada para llegar al peso deseado.
+function goalDate(p) {
+  if (p.goal === 'mantener' || !p.rate || !p.target || p.target === p.w) return null;
+  if ((p.goal === 'perder') !== (p.target < p.w)) return null;
+  const d = new Date(); d.setDate(d.getDate() + Math.ceil(Math.abs(p.w - p.target) / p.rate * 7)); return d;
 }
 
 // ---------- Open Food Facts ----------
