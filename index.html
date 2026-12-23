@@ -21,7 +21,7 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=3">
 </head>
 <body>
 
@@ -278,10 +278,14 @@
 
 <div id="toast" role="status" hidden></div>
 
-<script src="foods.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/nutrition.js"></script>
-<script src="js/store.js"></script>
-<script src="js/app.js"></script>
+<script>
+// Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
+addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
+</script>
+<script src="foods.js?v=3"></script>
+<script src="js/ui.js?v=3"></script>
+<script src="js/nutrition.js?v=3"></script>
+<script src="js/store.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>
