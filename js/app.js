@@ -130,10 +130,19 @@ const installed = () => matchMedia('(display-mode: standalone)').matches || navi
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall() });
 addEventListener('appinstalled', () => { installEvt = null; paintInstall() });
+// En iPhone no existe un botón "Instalar" que una web pueda pulsar: solo Safari (o Chrome desde iOS 16.4) puede añadirla
+// a la pantalla de inicio, y no desde navegadores dentro de apps (Instagram, WhatsApp, TikTok…).
+const iosInApp = isIOS && /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly|BytedanceWebview|GSA\/|Twitter|LinkedInApp|WhatsApp/i.test(navigator.userAgent);
+const iosOther = isIOS && /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(navigator.userAgent);
 function installHTML() {
-  if (isIOS) return `<ol><li>En <b>Safari</b>, toca <b>Compartir</b> <svg class="ic s" style="vertical-align:-3px"><use href="#i-share"/></svg></li>
-    <li>Elige <b>Añadir a pantalla de inicio</b></li><li>Abre CalCount desde el icono</li></ol>
-    <p class="note" style="margin-top:8px">En iPhone, instálala para que tus datos no se borren.</p>`;
+  const share = '<svg class="ic s" style="vertical-align:-3px"><use href="#i-share"/></svg>';
+  if (iosInApp) return `<p class="note">Estás dentro de otra app. Para instalarla tienes que abrirla en <b>Safari</b>:</p>
+    <ol><li>Toca <b>⋯</b> o ${share} arriba o abajo y elige <b>Abrir en Safari</b></li><li>O copia el enlace y pégalo en Safari</li></ol>
+    <button class="btn sm" data-copylink style="margin-top:10px">Copiar enlace</button>`;
+  if (isIOS) return `<ol><li>Toca <b>Compartir</b> ${share}${iosOther ? ' en la barra de direcciones' : ' (en iOS 26 está dentro de <b>⋯</b>, abajo a la derecha)'}</li>
+    <li>Baja y toca <b>Añadir a pantalla de inicio</b> (si no sale, toca <b>Ver más</b>)</li>
+    <li>Deja activado <b>Abrir como app web</b> y toca <b>Añadir</b></li><li>Abre CalCount desde el icono nuevo</li></ol>
+    <p class="note" style="margin-top:8px">En iPhone no hay botón de instalar automático: hay que hacerlo así. Instálala para que tus datos no se borren.</p>`;
   if (installEvt) return '<p class="note">Úsala como una app: pantalla completa, sin conexión y con su icono.</p><button class="btn" data-install>Instalar</button>';
   return '<ol><li>En <b>Chrome</b>, abre el menú <b>⋮</b></li><li>Toca <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b></li></ol>';
 }
@@ -144,7 +153,13 @@ function paintInstall() {
   if (show) $('#installBody').innerHTML = $('#installBody2').innerHTML = installHTML();
 }
 document.addEventListener('click', async e => {
-  if (!e.target.closest('[data-install]') || !installEvt) return;
+  if (e.target.closest('[data-copylink]')) {
+    try { await navigator.clipboard.writeText(location.origin + location.pathname); toast('Enlace copiado: pégalo en Safari') }
+    catch { prompt('Copia este enlace y ábrelo en Safari:', location.origin + location.pathname) }
+    return;
+  }
+  if (!e.target.closest('[data-install]')) return;
+  if (!installEvt) { paintInstall(); return toast('Usa el menú ⋮ de Chrome > Instalar app') } // el aviso nativo solo se puede usar una vez
   installEvt.prompt(); await installEvt.userChoice; installEvt = null; paintInstall();
 });
 $('#installX').onclick = () => { localStorage.setItem('cc_noinstall', '1'); paintInstall() };
