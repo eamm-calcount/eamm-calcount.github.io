@@ -259,7 +259,7 @@ function setFilt(f) {
 $('#chips').onclick = e => { const b = e.target.closest('[data-f]'); if (b) setFilt(b.dataset.f) };
 function renderResults() {
   const q = norm($('#q').value.trim());
-  $('#chips').hidden = !!q; $('#offBtn').hidden = !q;
+  $('#chips').hidden = !!q; $('#offBtn').hidden = true;
   if (!q) {
     $('#offRes').innerHTML = '';
     shown = filt === 'fav' ? favs : filt === 'mine' ? custom : recent.slice(0, 30);
@@ -274,8 +274,13 @@ function renderResults() {
   shown = [...favs, ...custom, ...base, ...recent].filter(f => hit(f) && !seen.has(fkey(f)) && seen.add(fkey(f))).slice(0, 40);
   $('#results').innerHTML = shown.length ? shown.map((f, i) => resRow(f, i, 'l')).join('') : '<p class="note pad">Nada en los alimentos comunes ni en los tuyos. Busca en internet o créalo desde ⋮.</p>';
 }
-$('#q').oninput = renderResults;
-$('#q').onkeydown = e => { if (e.key === 'Enter') searchOFF() };
+// Busca en internet solo, cuando dejas de escribir. shortcut: Open Food Facts limita a ~10 búsquedas/min; la caché y la espera lo evitan casi siempre.
+let offTimer = 0;
+$('#q').oninput = () => {
+  renderResults(); clearTimeout(offTimer);
+  if ($('#q').value.trim().length >= 3) { $('#offRes').innerHTML = '<p class="note pad">Buscando también en internet…</p>'; offTimer = setTimeout(searchOFF, 700) }
+};
+$('#q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(offTimer); searchOFF() } };
 $('#t-buscar').onclick = e => {
   const r = e.target.closest('.res'); if (!r) return;
   const f = (r.dataset.l === 'l' ? shown : offShown)[r.dataset.i];
@@ -286,19 +291,35 @@ $('#t-buscar').onclick = e => {
 };
 
 // Productos de marca de Open Food Facts (solo los que traen calorías).
+// El buscador clásico encuentra mejor "producto + marca", pero a veces da 503: entonces se usa el nuevo (search.openfoodfacts.org).
 async function fetchOFF(q) {
-  const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=25&fields=${OFF_FIELDS}`);
-  if (!r.ok) throw new Error(r.status);
-  return ((await r.json()).products || []).map(fromOFF).filter(f => f.per.kcal != null);
+  const e = encodeURIComponent(q);
+  let list;
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${e}&search_simple=1&action=process&json=1&page_size=25&fields=${OFF_FIELDS}`);
+    if (!r.ok) throw new Error(r.status);
+    list = (await r.json()).products || [];
+  } catch {
+    const r = await fetch(`https://search.openfoodfacts.org/search?q=${e}&page_size=25&fields=${OFF_FIELDS}`);
+    if (!r.ok) throw new Error(r.status);
+    list = ((await r.json()).hits || []).map(p => ({...p, brands:[].concat(p.brands || []).map(b => b.replace(/^\w\w:/, '').replace(/-/g, ' ')).join(', ')}));
+  }
+  return list.map(fromOFF).filter(f => f.per.kcal != null);
 }
+const offCache = new Map();
 async function searchOFF() {
   const q = $('#q').value.trim(); if (!q) return;
-  $('#offRes').innerHTML = '<p class="note pad">Buscando…</p>';
+  $('#offRes').innerHTML = '<p class="note pad">Buscando también en internet…</p>'; $('#offBtn').hidden = true;
   try {
-    offShown = await fetchOFF(q);
+    const key = norm(q), res = offCache.get(key) || await fetchOFF(q);
+    offCache.set(key, res);
+    if ($('#q').value.trim() !== q) return; // ya escribiste otra cosa: esta respuesta llega tarde
+    offShown = res;
     $('#offRes').innerHTML = offShown.length ? '<p class="sect">Productos de marca</p>' + offShown.map((f, i) => resRow(f, i, 'o')).join('') : '<p class="note pad">No se encontró nada. Puedes crearlo desde el menú ⋮.</p>';
   } catch {
+    if ($('#q').value.trim() !== q) return;
     $('#offRes').innerHTML = '<p class="note pad">No se pudo buscar en internet. Revisa la conexión o espera un minuto (la base limita las búsquedas seguidas).</p>';
+    $('#offBtn').hidden = false; $('#offBtn').textContent = 'Reintentar búsqueda en internet';
   }
 }
 $('#offBtn').onclick = searchOFF;
