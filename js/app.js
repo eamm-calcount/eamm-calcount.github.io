@@ -9,7 +9,7 @@ const goals = () => profile ? calcGoals(profile) :
 window.calcGoals = calcGoals; // para pruebas
 
 // ---------- Diario ----------
-const SHARE = {des:.25, com:.35, sna:.10, cen:.30}; // reparto de kcal por comida (paso 3 lo hará editable)
+const SHARE = {des:.25, sn1:.10, com:.30, sna:.10, cen:.25}; // reparto de kcal por comida (paso 3 lo hará editable)
 const waterGoal = () => profile?.w ? Math.round(profile.w * 35 / 250) * 250 : 2500;
 const bar = (n, v, g, u, k, lim) => {
   const over = lim && v > g;
@@ -47,16 +47,14 @@ function renderDay() {
   $('#kLbl').textContent = left >= 0 ? 'kcal restantes' : 'kcal de más';
   $('#kcalCard').classList.toggle('over', left < 0);
   $('#kGoal').textContent = G.kcal; $('#kEaten').textContent = Math.round(t.kcal);
-  ring($('#kRing'), t.kcal / G.kcal, 108, 11, '<svg class="ic l"><use href="#i-flame"/></svg>');
+  const kf = $('#kGauge .fg'); kf.getBoundingClientRect(); kf.style.strokeDashoffset = 100 - Math.min(1, t.kcal / G.kcal) * 100;
 
-  if (!$('#macs').children.length) $('#macs').innerHTML = MAC.map(([k]) => `<div class="mac ${k}"><div class="v"></div><div class="n"></div><div class="ringbox"></div></div>`).join('');
-  for (const [k, n] of MAC) {
-    const el = $(`.mac.${k}`), r = Math.round(G[k] - t[k]);
-    el.classList.toggle('over', r < 0);
-    el.querySelector('.v').textContent = Math.abs(r) + ' g';
-    el.querySelector('.n').textContent = `${n} ${r < 0 ? 'de más' : 'restantes'}`;
-    ring(el.querySelector('.ringbox'), t[k] / G[k], 52, 6, '<b></b>');
-    el.querySelector('.ringbox b').textContent = Math.round(t[k] / G[k] * 100) + '%';
+  if (!$('#macs').children.length) $('#macs').innerHTML = MAC.map(([k, n]) => `<div class="mc ${k}"><small>${n}</small><b class="num"></b><div class="track"><i></i></div></div>`).join('');
+  for (const [k] of MAC) {
+    const el = $(`.mc.${k}`), v = Math.round(t[k]), g = Math.round(G[k]);
+    el.classList.toggle('over', v > g);
+    el.querySelector('b').innerHTML = `${v}<span> / ${g} g</span>`;
+    el.querySelector('i').style.width = Math.min(100, v / g * 100) + '%';
   }
 
   const w = water[day] || 0, wg = waterGoal();
@@ -65,14 +63,15 @@ function renderDay() {
   $('#wMinus').disabled = !w;
 
   $('#micros').innerHTML = MIC.map(([k, n, u, lim]) => bar(n, t[k], G[k], u, k, lim)).join('');
-  $('#meals').innerHTML = MEALS.map(([m, n]) => {
-    const es = items.filter(e => e.meal === m), k = Math.round(sum(es).kcal), mg = Math.round(G.kcal * SHARE[m]);
-    return `<section class="meal"><header><h3>${n}</h3><span><b>${k}</b> / ${mg} kcal</span></header>
-      <div class="track"><i style="width:${Math.min(100, k / mg * 100)}%"></i></div>
-      ${es.length ? es.map(e => `<button class="item" data-e="${e.id}"><span><b>${esc(e.food.name)}</b>
+  $('#meals').innerHTML = MEALS.map(([m, n, ic]) => {
+    const es = items.filter(e => e.meal === m), T = sum(es), k = Math.round(T.kcal), mg = Math.round(G.kcal * SHARE[m]);
+    return `<section class="meal${es.length ? '' : ' empty'}"><header>
+        <div class="wico"><svg class="ic"><use href="#i-${ic}"/></svg></div>
+        <div class="mh"><h3>${n}</h3><small><b>${k}</b> / ${mg} kcal${es.length ? ` · P ${Math.round(T.p)} · C ${Math.round(T.c)} · G ${Math.round(T.f)}` : ''}</small></div>
+        <button class="madd" data-add="${m}" aria-label="Añadir a ${n}"><svg class="ic"><use href="#i-plus"/></svg></button></header>
+      ${es.map(e => `<button class="item" data-e="${e.id}"><span><b>${esc(e.food.name)}</b>
         <small>${esc([e.food.brand, fmtUnit(e)].filter(Boolean).join(' · '))}</small></span>
-        <span>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button>`).join('') : '<p class="empty">Sin registrar</p>'}
-      <button class="addrow" data-add="${m}"><svg class="ic s"><use href="#i-plus"/></svg>Añadir</button></section>`;
+        <span>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button>`).join('')}</section>`;
   }).join('');
 }
 const goDay = d => { day = d; renderDay() };
@@ -89,7 +88,7 @@ $('#meals').onclick = e => {
   if (a) openAdd(a.dataset.add, 'buscar');
   if (it) { const en = (log[day] || []).find(x => x.id === it.dataset.e); if (en) openQty(en.food, en) }
 };
-const mealNow = () => { const h = new Date().getHours(); return h < 11 ? 'des' : h < 17 ? 'com' : h < 20 ? 'sna' : 'cen' };
+const mealNow = () => { const h = new Date().getHours(); return h < 10 ? 'des' : h < 12 ? 'sn1' : h < 16 ? 'com' : h < 19 ? 'sna' : 'cen' };
 
 // Agua: vasos de 250 ml por día.
 function addWater(ml) {
@@ -115,13 +114,13 @@ $('#actions').onclick = e => {
 const VIEWS = ['hoy', 'plan', 'prog', 'perfil'];
 function view(v) {
   view.cur = v;
-  $$('nav.tabs button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $$('nav.tabs button[data-v]').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   for (const x of VIEWS) $('#v-' + x).hidden = x !== v;
-  $('#top').hidden = v !== 'hoy'; $('#fab').hidden = v !== 'hoy';
+  $('#top').hidden = v !== 'hoy';
   if (v === 'perfil') renderProfile(); else if (v === 'hoy') renderDay();
   scrollTo(0, 0);
 }
-$$('nav.tabs button').forEach(b => b.onclick = () => view(b.dataset.v));
+$$('nav.tabs button[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
 
 // ---------- Instalar en la pantalla de inicio ----------
 // Android/Chrome: botón con el aviso nativo. iPhone: pasos de Safari (Safari borra los datos de webs no instaladas sin uso en 7 días).

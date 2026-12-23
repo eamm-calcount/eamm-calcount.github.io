@@ -21,7 +21,7 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 
@@ -45,6 +45,11 @@
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+  <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M12 3v3M4.9 7.9l1.4 1.4M19.1 7.9l-1.4 1.4M2 17h20M6 17a6 6 0 0 1 12 0M8 21h8"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path d="M12 7.5c-1.6-1-4.1-1.2-5.6.4C4.5 9.9 5 13.6 7 17c1.3 2.2 3 3.6 5 2.7 2 .9 3.7-.5 5-2.7 2-3.4 2.5-7.1.6-9.1-1.5-1.6-4-1.4-5.6-.4Z"/><path d="M12 7.5c0-2 1-3.6 3-4.5"/></symbol>
+  <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6Z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></symbol>
   <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/></symbol>
 </svg>
 
@@ -68,35 +73,32 @@
     <button class="icon" id="installX" aria-label="Ocultar" style="margin:-10px -10px 0 0"><svg class="ic s"><use href="#i-x"/></svg></button>
   </section>
 
-  <section class="card kcal" id="kcalCard">
-    <div>
-      <div class="big num" id="kLeft">0</div>
-      <div class="lbl" id="kLbl">kcal restantes</div>
-      <div class="eq">
-        <span><b id="kGoal">0</b>Objetivo</span>
-        <span><b id="kEaten">0</b>Comido</span>
+  <section class="card sum" id="kcalCard">
+    <div class="sumtop">
+      <div class="side"><b class="num" id="kEaten">0</b><small>Consumidas</small></div>
+      <div class="gauge" id="kGauge">
+        <svg viewBox="0 0 160 128" aria-hidden="true"><path class="bgc" d="M19.4 115A70 70 0 1 1 140.6 115"/><path class="fg" d="M19.4 115A70 70 0 1 1 140.6 115" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
+        <div class="gc"><b class="num" id="kLeft">0</b><small id="kLbl">kcal restantes</small></div>
       </div>
+      <div class="side"><b class="num" id="kGoal">0</b><small>Objetivo</small></div>
     </div>
-    <div class="ringbox" id="kRing"></div>
+    <div class="mrow" id="macs"></div>
   </section>
 
-  <section class="macs" id="macs"></section>
+  <div id="meals"></div>
 
   <section class="card water" aria-label="Agua">
-    <svg class="ic l"><use href="#i-drop"/></svg>
-    <div><b id="wNow">0</b> <span class="mut">/ <span id="wGoal">0</span> ml</span><div class="glasses" id="glasses"></div></div>
+    <div class="wico"><svg class="ic"><use href="#i-drop"/></svg></div>
+    <div><h3>Agua</h3><span class="mut"><b id="wNow">0</b> / <span id="wGoal">0</span> ml</span><div class="glasses" id="glasses"></div></div>
     <button class="rbtn" id="wMinus" aria-label="Quitar un vaso"><svg class="ic"><use href="#i-minus"/></svg></button>
     <button class="rbtn pri" id="wPlus" aria-label="Añadir un vaso de 250 ml"><svg class="ic"><use href="#i-plus"/></svg></button>
   </section>
 
   <details class="card nut" id="micBox">
-    <summary><svg class="ic s" style="color:var(--acc);margin:0"><use href="#i-leaf"/></svg>Nutrientes<svg class="ic s"><use href="#i-down"/></svg></summary>
+    <summary><div class="wico"><svg class="ic"><use href="#i-leaf"/></svg></div>Micronutrientes<svg class="ic s"><use href="#i-down"/></svg></summary>
     <div id="micros"></div>
     <p class="note" style="margin-top:12px">Los productos escaneados no siempre traen todos los micros; solo se suman los que tienen datos.</p>
   </details>
-
-  <div class="sect-h"><h2>Comidas</h2></div>
-  <div id="meals"></div>
 </main>
 
 <main id="v-plan" class="wrap" hidden>
@@ -188,11 +190,10 @@
   </section>
 </main>
 
-<button class="fab" id="fab" aria-label="Registrar"><svg class="ic"><use href="#i-plus"/></svg></button>
-
 <nav class="tabs">
   <button data-v="hoy" aria-current="page"><svg class="ic"><use href="#i-book"/></svg>Diario</button>
   <button data-v="plan"><svg class="ic"><use href="#i-cal"/></svg>Plan</button>
+  <button class="fab" id="fab" aria-label="Registrar"><svg class="ic"><use href="#i-plus"/></svg></button>
   <button data-v="prog"><svg class="ic"><use href="#i-chart"/></svg>Progreso</button>
   <button data-v="perfil"><svg class="ic"><use href="#i-user"/></svg>Perfil</button>
 </nav>
@@ -294,10 +295,10 @@
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=4"></script>
-<script src="js/ui.js?v=4"></script>
-<script src="js/nutrition.js?v=4"></script>
-<script src="js/store.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="foods.js?v=5"></script>
+<script src="js/ui.js?v=5"></script>
+<script src="js/nutrition.js?v=5"></script>
+<script src="js/store.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 // Datos y cálculos de nutrición.
-const MEALS = [['des','Desayuno'],['com','Comida'],['sna','Merienda / snacks'],['cen','Cena']];
+// [clave, nombre, icono]. 'com' y 'sna' conservan sus claves antiguas para no tocar el diario guardado.
+const MEALS = [['des','Desayuno','sunrise'],['sn1','Snack 1','apple'],['com','Almuerzo','bowl'],['sna','Snack 2','cup'],['cen','Cena','moon']];
 const MAC = [['p','Proteínas','g'],['c','Carbohidratos','g'],['f','Grasas','g']];
 // cuarto valor: 1 = es un límite máximo (pasarse es malo)
 const MIC = [['fib','Fibra','g',0],['sug','Azúcar','g',1],['sat','Grasa saturada','g',1],['na','Sodio','mg',1],
