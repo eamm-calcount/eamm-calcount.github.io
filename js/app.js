@@ -2,7 +2,7 @@
 let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {}, plan = {};
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
 const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.5';
+const APP_VER = '2.6';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -263,7 +263,7 @@ const defPortion = f => f.units.length ? [f.units[0][1], f.units[0][0]] : [100, 
 
 let tab = 'buscar', filt = 'rec';
 function openAdd(meal, t = 'buscar') {
-  $('#addMeal').innerHTML = mealOpts(meal);
+  $('#addMeal').innerHTML = mealOpts(meal); $('#addTitle').textContent = mealName($('#addMeal').value);
   $('#q').value = ''; $('#offRes').innerHTML = ''; $('#cf').reset(); $('#mf').reset(); $('#mCheck').textContent = '';
   $('#vText').value = ''; $('#vList').innerHTML = ''; $('#vAdd').hidden = true; $('#vMsg').textContent = '';
   $('#crMsg').textContent = 'Copia los datos de la etiqueta. Solo hace falta el nombre y las calorías.';
@@ -312,8 +312,7 @@ const resRow = (f, i, list) => {
   const sub = f.brand || (f.src === 'off' ? 'Producto de marca' : f.src === 'recipe' || f.src === 'custom' ? 'Creado por ti' : 'Alimento genérico');
   return `<div class="res" data-i="${i}" data-l="${list}">
   <button class="rmain"><span class="fic" aria-hidden="true">${foodIcon(f)}</span><span class="rtx"><b>${esc(f.name)}</b>
-  <small>${tag}${esc(sub)}</small></span><span class="rkc"><small>${u ? '1 ' + esc(u) : fmt(g) + ' g'}</small><b>${k} kcal</b></span></button>
-  <button class="qadd" aria-label="Añadir ${esc(f.name)}"><svg class="ic s"><use href="#i-plus"/></svg></button></div>`;
+  <small>${tag}${esc(sub)}</small></span><span class="rkc"><small>${u ? '1 ' + esc(u) : fmt(g) + ' g'}</small><b>${k} kcal</b></span></button></div>`;
 };
 const more = (id, n) => `<button type="button" class="vmore" data-more="${id}">Ver ${n} más<svg class="ic s"><use href="#i-down"/></svg></button>`;
 const openMore = new Set();
@@ -362,8 +361,7 @@ function renderRecent() {
 }
 const pmRow = (x, i) => `<div class="res pm" data-pm="${i}">
     <button class="rmain"><span class="fic" aria-hidden="true">${foodIcon(x.es[0].food)}</span><span class="rtx"><b>${esc(mealName(x.m))} (${esc(dayLabel(x.d))})</b>
-    <small>${esc(x.es.map(e => e.food.name).join(', '))}</small></span><span class="rkc"><small>${x.es.length} ${x.es.length === 1 ? 'alimento' : 'alimentos'}</small><b>${Math.round(sum(x.es).kcal)} kcal</b></span></button>
-    <button class="qadd" aria-label="Añadir esta comida"><svg class="ic s"><use href="#i-plus"/></svg></button></div>`;
+    <small>${esc(x.es.map(e => e.food.name).join(', '))}</small></span><span class="rkc"><small>${x.es.length} ${x.es.length === 1 ? 'alimento' : 'alimentos'}</small><b>${Math.round(sum(x.es).kcal)} kcal</b></span></button></div>`;
 // Comidas ya registradas (últimos 30 días, sin repetidas) para volver a añadirlas enteras de un toque.
 let pastShown = [];
 function pastMeals() {
@@ -752,4 +750,13 @@ Promise.all([Store.init(), domReady]).then(([d]) => {
   if (!profile?.meals) setTimeout(openOnboarding, document.getElementById("splash") ? window.SPLASH_MS : 0); // nuevo, o perfil de antes de elegir comidas
 });
 if (/[?&]test/.test(location.search)) document.body.append(Object.assign(document.createElement('script'), {src:'js/selftest.js'}));
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Actualización: busca versión nueva al abrir y al volver a la app; cuando llega, recarga una vez.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(reg => {
+    reg.update();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update() });
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload() } });
+}

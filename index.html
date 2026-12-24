@@ -21,7 +21,7 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=22">
+<link rel="stylesheet" href="css/app.css?v=23">
 <link rel="stylesheet" href="css/splash.css?v=21">
 </head>
 <body>
@@ -265,24 +265,25 @@
 <dialog id="add"><div class="sheet">
   <div class="head">
     <button class="icon" id="addBack" aria-label="Volver"><svg class="ic"><use href="#i-left"/></svg></button>
-    <h2 class="addh">Añadir a <select id="addMeal" aria-label="Comida"></select></h2>
-    <div class="menuwrap">
-      <button class="icon" id="moreBtn" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false"><svg class="ic"><use href="#i-dots"/></svg></button>
-      <div class="menu" id="moreMenu" role="menu" hidden>
-        <button role="menuitem" data-m="crear"><svg class="ic s"><use href="#i-pen"/></svg>Crear alimento</button>
-        <button role="menuitem" data-m="receta"><svg class="ic s"><use href="#i-bowl"/></svg>Crear receta</button>
-        <button role="menuitem" data-m="manual"><svg class="ic s"><use href="#i-bolt"/></svg>Ingreso manual</button>
-      </div>
-    </div>
+    <h2 class="addh" id="addTitle"></h2>
+    <select id="addMeal" hidden aria-hidden="true" tabindex="-1"></select>
   </div>
   <div id="sbar">
-    <label class="sbar">
+    <div class="sbar">
       <input id="q" type="search" placeholder="Busca un alimento" autocomplete="off" aria-label="Buscar alimento">
-    </label>
+      <div class="menuwrap">
+        <button class="icon" id="moreBtn" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false"><svg class="ic"><use href="#i-dots"/></svg></button>
+        <div class="menu" id="moreMenu" role="menu" hidden>
+          <button role="menuitem" data-m="crear"><svg class="ic s"><use href="#i-pen"/></svg>Crear alimento</button>
+          <button role="menuitem" data-m="receta"><svg class="ic s"><use href="#i-bowl"/></svg>Crear receta</button>
+          <button role="menuitem" data-m="manual"><svg class="ic s"><use href="#i-bolt"/></svg>Ingreso manual</button>
+        </div>
+      </div>
+    </div>
     <div class="utabs" id="chips" role="tablist">
-      <button role="tab" data-f="rec" aria-selected="true">Recientes</button>
+      <button role="tab" data-f="rec" aria-selected="true">Base de datos</button>
       <button role="tab" data-f="fav" aria-selected="false">Favoritos</button>
-      <button role="tab" data-f="mine" aria-selected="false">Mis alimentos</button>
+      <button role="tab" data-f="mine" aria-selected="false">Creados</button>
     </div>
   </div>
   <div class="body">
@@ -461,15 +462,15 @@
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=22"></script>
-<script src="js/ui.js?v=22"></script>
-<script src="js/nutrition.js?v=22"></script>
-<script src="js/store.js?v=22"></script>
-<script src="js/app.js?v=22"></script>
-<script src="js/progress.js?v=22"></script>
-<script src="js/photo.js?v=22"></script>
-<script src="js/plan.js?v=22"></script>
-<script src="js/recipe.js?v=22"></script>
-<script src="js/onboarding.js?v=22"></script>
+<script src="foods.js?v=23"></script>
+<script src="js/ui.js?v=23"></script>
+<script src="js/nutrition.js?v=23"></script>
+<script src="js/store.js?v=23"></script>
+<script src="js/app.js?v=23"></script>
+<script src="js/progress.js?v=23"></script>
+<script src="js/photo.js?v=23"></script>
+<script src="js/plan.js?v=23"></script>
+<script src="js/recipe.js?v=23"></script>
+<script src="js/onboarding.js?v=23"></script>
 </body>
 </html>
