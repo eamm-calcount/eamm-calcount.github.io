@@ -41,6 +41,8 @@
   pass &= ok(Math.abs(ft.kcal - 700) < 56 && Math.abs(ft.p - 50) < 10, 'ajuste del plato ' + Math.round(ft.kcal) + ' kcal ' + Math.round(ft.p) + ' g');
   pass &= ok(roundG(byName.get('Huevo entero'), 130).g === 150 && roundG(byName.get('Aceite de oliva'), 12).g === 10, 'redondeo de gramos');
   pass &= ok(catOf(byName.get('Manzana')) === 'Fruta' && catOf(byName.get('Salmón cocinado')) === 'Carne y pescado', 'secciones de la compra');
+  const L = lblClean({basis:'abc', kcal:5000, protein:-3, fat:null, barcode:'84-80 12', name:' Leche '});
+  pass &= ok(L.basis === 100 && L.v.kcal === 950 && L.v.p === null && L.v.f === null && L.code === '848012' && L.name === 'Leche', 'limpieza de etiqueta IA');
   console.log(pass ? 'SELFTEST OK' : 'SELFTEST FALLA', r, r2);
   window.selftest = !!pass;
 })();

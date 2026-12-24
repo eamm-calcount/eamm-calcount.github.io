@@ -2,7 +2,7 @@
 let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {}, plan = {};
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
 const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.4';
+const APP_VER = '2.5';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -267,6 +267,7 @@ function openAdd(meal, t = 'buscar') {
   $('#q').value = ''; $('#offRes').innerHTML = ''; $('#cf').reset(); $('#mf').reset(); $('#mCheck').textContent = '';
   $('#vText').value = ''; $('#vList').innerHTML = ''; $('#vAdd').hidden = true; $('#vMsg').textContent = '';
   $('#crMsg').textContent = 'Copia los datos de la etiqueta. Solo hace falta el nombre y las calorías.';
+  lblReset();
   setFilt('rec');
   $('#add').showModal();
   setTab(t);
@@ -560,9 +561,9 @@ $('#cf').onsubmit = e => {
   const per = Object.fromEntries(KEYS.map(x => { const v = num('c_' + x); return [x, v == null ? null : v * k] }));
   if (per.na == null && num('c_salt') != null) per.na = num('c_salt') * 400 * k;
   for (const x of ['p','c','f']) per[x] ??= 0;
-  const baseG = num('cBase') || 100;
+  const baseG = num('cBase') || 100, serv = num('cServ');
   const f = {id:'c' + Date.now(), src:'custom', name:$('#cName').value.trim(), brand:$('#cBrand').value.trim(),
-    code:$('#cCode').value.replace(/\D/g, ''), per, units:baseG !== 100 ? [['porción', baseG]] : []};
+    code:$('#cCode').value.replace(/\D/g, ''), per, units:serv ? [['porción', serv]] : baseG !== 100 ? [['porción', baseG]] : []};
   if (f.code) custom = custom.filter(x => x.code !== f.code);
   custom.unshift(f); save('custom', custom);
   toast('Alimento guardado');

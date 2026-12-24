@@ -21,8 +21,8 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=17">
-<link rel="stylesheet" href="css/splash.css?v=17">
+<link rel="stylesheet" href="css/app.css?v=18">
+<link rel="stylesheet" href="css/splash.css?v=18">
 </head>
 <body>
 <!-- Pantalla de apertura: sigue a la de Android (mismo rojo y logo). Ajustes en css/splash.css; ?splash = modo prueba. -->
@@ -45,7 +45,7 @@
   <div class="sp-grain"></div>
   <small class="sp-by">por Elian Alejandro Montalvo Moreno</small>
 </div>
-<script src="js/splash.js?v=17"></script>
+<script src="js/splash.js?v=18"></script>
 
 <!-- Iconos (trazos propios, estilo línea) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -302,6 +302,16 @@
     </section>
     <section id="t-crear" hidden>
       <h3 class="ptl">Crear alimento</h3>
+      <div class="lbl" id="lbl">
+        <div class="lblh"><span class="lblic"><svg class="ic"><use href="#i-camera"/></svg></span><div><b>Ahorra tiempo</b><small>Haz 2 fotos y rellenamos todos los campos</small></div></div>
+        <div class="lbls">
+          <button type="button" class="lslot" data-ls="0"><span class="lsimg"><svg class="ic"><use href="#i-camera"/></svg></span><b>1. Envase</b><small>Nombre y marca a la vista</small></button>
+          <button type="button" class="lslot" data-ls="1"><span class="lsimg"><svg class="ic"><use href="#i-camera"/></svg></span><b>2. Tabla nutricional</b><small>Clara y enfocada</small></button>
+        </div>
+        <p class="note" id="lblMsg" aria-live="polite"></p>
+        <button class="btn full" id="lblGo" type="button" disabled>Leer etiqueta</button>
+        <input type="file" id="lblFile" accept="image/*" hidden>
+      </div>
       <p class="note" id="crMsg">Copia los datos de la etiqueta. Solo hace falta el nombre y las calorías.</p>
       <form id="cf">
         <label for="cName">Nombre</label><input id="cName" required>
@@ -311,6 +321,8 @@
         </div>
         <label for="cBase">Los valores de la etiqueta son por (g o ml)</label>
         <input id="cBase" type="number" inputmode="decimal" step="any" min="1" value="100" required>
+        <label for="cServ">Una porción son (g o ml, opcional)</label>
+        <input id="cServ" type="number" inputmode="decimal" step="any" min="1" placeholder="Ej.: 30">
         <div class="grid2">
           <div><label for="c_kcal">Calorías (kcal)</label><input id="c_kcal" type="number" inputmode="decimal" step="any" min="0" required></div>
           <div><label for="c_p">Proteínas (g)</label><input id="c_p" type="number" inputmode="decimal" step="any" min="0"></div>
@@ -429,15 +441,15 @@
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=17"></script>
-<script src="js/ui.js?v=17"></script>
-<script src="js/nutrition.js?v=17"></script>
-<script src="js/store.js?v=17"></script>
-<script src="js/app.js?v=17"></script>
-<script src="js/progress.js?v=17"></script>
-<script src="js/photo.js?v=17"></script>
-<script src="js/plan.js?v=17"></script>
-<script src="js/recipe.js?v=17"></script>
-<script src="js/onboarding.js?v=17"></script>
+<script src="foods.js?v=18"></script>
+<script src="js/ui.js?v=18"></script>
+<script src="js/nutrition.js?v=18"></script>
+<script src="js/store.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
+<script src="js/progress.js?v=18"></script>
+<script src="js/photo.js?v=18"></script>
+<script src="js/plan.js?v=18"></script>
+<script src="js/recipe.js?v=18"></script>
+<script src="js/onboarding.js?v=18"></script>
 </body>
 </html>

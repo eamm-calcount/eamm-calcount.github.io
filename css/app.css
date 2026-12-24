@@ -527,3 +527,26 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 .shop.got b{text-decoration:line-through;color:var(--mut)}
 .newr{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 8px}
 .pm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Crear alimento con fotos de la etiqueta */
+.lbl{background:var(--acc-soft);border-radius:24px;padding:16px;margin:4px 0 14px}
+.lblh{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.lblh div{display:grid}
+.lblh b{font-size:17px}
+.lblh small{color:var(--mut);font-size:13px}
+.lblic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);flex:none;box-shadow:0 6px 18px var(--glow)}
+.lbls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.lslot{display:grid;justify-items:center;gap:2px;padding:10px 8px 12px;border-radius:18px;background:var(--card);border:2px dashed var(--line);text-align:center;color:var(--ink)}
+.lslot.on{border-style:solid;border-color:var(--acc)}
+.lslot b{font-size:14px}
+.lslot small{color:var(--mut);font-size:12px;line-height:1.25}
+.lsimg{position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;margin-bottom:6px;display:grid;place-items:center;overflow:hidden;
+  background:var(--field) center/cover no-repeat;color:var(--mut)}
+.lsimg .ic{width:28px;height:28px}
+.lslot.on .lsimg .ic{display:none}
+.lslot.scan .lsimg::after{content:"";position:absolute;left:0;right:0;height:30%;top:-30%;background:linear-gradient(transparent,#e3262d66,transparent);animation:scanl 1.6s ease-in-out infinite}
+#lblMsg:empty{display:none}
+#lblMsg{margin:0 0 10px;text-align:center}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite;flex:none}
+@keyframes spin{to{rotate:360deg}}
+#cf .aifill{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
