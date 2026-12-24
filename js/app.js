@@ -315,10 +315,12 @@ function renderResults() {
   $('#chips').hidden = !!q; $('#offBtn').hidden = true;
   if (!q) {
     $('#offRes').innerHTML = '';
-    shown = filt === 'fav' ? favs : filt === 'mine' ? custom : recent.slice(0, 30);
+    if (filt === 'meals') { renderPastMeals(); return }
+    shown = filt === 'fav' ? favs : filt === 'mine' ? custom.filter(f => f.src !== 'recipe') : filt === 'rcp' ? custom.filter(f => f.src === 'recipe') : recent.slice(0, 30);
     const empty = {rec:'Aún no has registrado nada. Busca un alimento arriba.', fav:'Toca la estrella de un alimento para tenerlo aquí.',
-      mine:'Lo que crees desde el menú ⋮ (alimentos y recetas) aparece aquí.'}[filt];
-    $('#results').innerHTML = shown.length ? shown.map((f, i) => resRow(f, i, 'l')).join('') : `<p class="note pad">${empty}</p>`;
+      mine:'Los alimentos que crees desde el menú ⋮ aparecen aquí.', rcp:'Junta ingredientes en una receta y regístrala por raciones.'}[filt];
+    $('#results').innerHTML = (filt === 'rcp' ? '<button type="button" class="ghost full newr" id="newRcp"><svg class="ic s"><use href="#i-plus"/></svg>Crear receta</button>' : '')
+      + (shown.length ? shown.map((f, i) => resRow(f, i, 'l')).join('') : `<p class="note pad">${empty}</p>`);
     return;
   }
   const words = q.split(/\s+/);
@@ -334,7 +336,32 @@ $('#q').oninput = () => {
   if ($('#q').value.trim().length >= 3) { $('#offRes').innerHTML = '<p class="note pad">Buscando también en internet…</p>'; offTimer = setTimeout(searchOFF, 700) }
 };
 $('#q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(offTimer); searchOFF() } };
+// Comidas ya registradas (últimos 30 días, sin repetidas) para volver a añadirlas enteras de un toque.
+let pastShown = [];
+function renderPastMeals() {
+  const today = ymd(new Date()), seen = new Set(); pastShown = [];
+  for (let i = 0; i <= 30 && pastShown.length < 20; i++) {
+    const d = shift(today, -i), es = log[d] || [];
+    for (const m of [...new Set(es.map(e => e.meal))].reverse()) {
+      const xs = es.filter(e => e.meal === m && e.food.src !== 'quick'), key = xs.map(e => fkey(e.food) + '@' + Math.round(e.g)).sort().join(';');
+      if (!xs.length || seen.has(key)) continue;
+      seen.add(key); pastShown.push({d, m, es:xs});
+    }
+  }
+  $('#results').innerHTML = pastShown.length ? pastShown.map((x, i) => `<div class="res pm" data-pm="${i}">
+    <button class="rmain"><span class="fic" aria-hidden="true">${foodIcon(x.es[0].food)}</span><span><b>${esc(mealName(x.m))} · ${dayLabel(x.d).toLowerCase()}</b>
+    <small>${Math.round(sum(x.es).kcal)} kcal · ${esc(x.es.map(e => e.food.name).join(', '))}</small></span></button>
+    <button class="qadd" aria-label="Añadir esta comida"><svg class="ic s"><use href="#i-plus"/></svg></button></div>`).join('')
+    : '<p class="note pad">Aquí saldrán tus comidas de los últimos días para repetirlas enteras.</p>';
+}
 $('#t-buscar').onclick = e => {
+  if (e.target.closest('#newRcp')) { openRecipe(); return }
+  const pm = e.target.closest('[data-pm]');
+  if (pm) {
+    const x = pastShown[pm.dataset.pm], meal = $('#addMeal').value;
+    undoAdd(x.es.map(en => addEntry(en.food, en.g, en.unit, meal)), `${x.es.length} alimentos · ${mealName(meal)}`);
+    $('#add').close(); return;
+  }
   const r = e.target.closest('.res'); if (!r) return;
   const f = (r.dataset.l === 'l' ? shown : offShown)[r.dataset.i];
   if (e.target.closest('.qadd')) { // + rápido: ración por defecto, sin salir del buscador

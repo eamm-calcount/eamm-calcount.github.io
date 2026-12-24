@@ -525,3 +525,5 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 .shop span{display:grid}
 .shop small{font-size:12px;color:var(--mut)}
 .shop.got b{text-decoration:line-through;color:var(--mut)}
+.newr{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 8px}
+.pm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
