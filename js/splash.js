@@ -17,6 +17,12 @@
     i ? `<span class="sp-l" style="--i:${i - 1}">${ch}</span>` : `<span class="sp-c0">${ch}</span>`).join('');
   sp.querySelector('.sp-knock').appendChild(word.cloneNode(true));
 
+  // Chispas que suben: posición, tamaño, duración y retraso al azar
+  if (!reduce) sp.querySelector('.sp-sparks').innerHTML = Array.from({length: 16}, () => {
+    const r = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
+    return `<i style="--x:${r(5, 95)}%;--s:${r(2, 5)}px;--d:${r(2.4, 4.2)}s;--w:${r(0, 2.2)}s;--dx:${r(-30, 30)}px"></i>`;
+  }).join('');
+
   // Lleva la C del icono al sitio y tamaño de la "C" de texto (posiciones de layout, sin transformaciones).
   const CAP = 0.72;      // altura de la C de Outfit respecto al tamaño de letra
   const C_GLYPH = 0.929; // la C sin su anillo rojo ocupa el 92,9 % de img/splash-c.png

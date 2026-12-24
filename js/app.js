@@ -715,7 +715,9 @@ $('#impFile').onchange = async e => {
 };
 
 // ---------- Arranque ----------
-Store.init().then(d => {
+// Espera también a que se ejecuten los demás scripts (progress.js, plan.js…): sin caché, IndexedDB puede responder antes.
+const domReady = new Promise(r => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', r, {once: true}) : r());
+Promise.all([Store.init(), domReady]).then(([d]) => {
   profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {}; favs = d.favs || [];
   weights = d.weights || {}; meas = d.meas || {}; exer = d.exer || {};
   if (profile?.w && !Object.keys(weights).length) weights[ymd(new Date())] = profile.w; // punto de partida de la gráfica (no se guarda hasta el primer registro)
