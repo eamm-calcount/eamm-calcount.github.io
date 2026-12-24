@@ -71,7 +71,7 @@ function renderDay() {
         <div class="wico"><svg class="ic"><use href="#i-${ic}"/></svg></div>
         <div class="mh"><h3>${n}</h3><small><b>${k}</b>${mg ? ` / ${mg}` : ''} kcal${es.length ? ` · P ${Math.round(T.p)} · C ${Math.round(T.c)} · G ${Math.round(T.f)}` : ''}</small></div>
         ${m === '_otras' ? '' : `<button class="madd" data-add="${m}" aria-label="Añadir a ${n}"><svg class="ic"><use href="#i-plus"/></svg></button>`}</header>
-      ${es.map(e => `<button class="item" data-e="${e.id}"><span><b>${esc(e.food.name)}</b>
+      ${es.map(e => `<button class="item" data-e="${e.id}"><span class="fic" aria-hidden="true">${foodIcon(e.food)}</span><span><b>${esc(e.food.name)}</b>
         <small>${esc([e.food.brand, fmtUnit(e)].filter(Boolean).join(' · '))}</small></span>
         <span>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button>`).join('')}</section>`;
   }).join('');
@@ -248,7 +248,7 @@ const resRow = (f, i, list) => {
   const [g, u] = defPortion(f), k = Math.round((f.per.kcal ?? 0) * g / 100);
   const tag = f.src === 'recipe' ? '<span class="tag">receta</span>' : f.src === 'custom' ? '<span class="tag">mío</span>' : '';
   return `<div class="res" data-i="${i}" data-l="${list}">
-  <button class="rmain">${f.img ? `<img src="${esc(f.img)}" alt="" loading="lazy"${f.src === 'recipe' ? ' class="cover"' : ''}>` : ''}<span><b>${esc(f.name)}${tag}</b>
+  <button class="rmain"><span class="fic" aria-hidden="true">${foodIcon(f)}</span><span><b>${esc(f.name)}${tag}</b>
   <small>${esc([f.brand, `${k} kcal · ${u ? '1 ' + u : fmt(g) + ' g'}`].filter(Boolean).join(' · '))}</small></span></button>
   <button class="qadd" aria-label="Añadir ${esc(f.name)}"><svg class="ic s"><use href="#i-plus"/></svg></button></div>`;
 };

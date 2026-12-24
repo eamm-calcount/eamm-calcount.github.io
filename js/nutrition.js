@@ -139,3 +139,34 @@ function parseMeal(text, foods) {
     return {text:part, food, g, unit:un};
   });
 }
+
+// Icono de cada alimento por su nombre, como en Fitia (emoji en un círculo suave en lugar de la foto del envase).
+// El orden importa: lo más concreto va antes ("patatas fritas" antes que "patata").
+const FOOD_ICONS = [
+  ['🍟', 'patatas fritas|papas fritas|pringles|chips|snack|nachos'], ['🥜', 'mantequilla de cacahuete|crema de cacahuete|cacahuete|mani'],
+  ['🫓', 'tortilla de trigo|tortilla de maiz|wrap|arepa|pan de pita|fajita'], ['🍔', 'hamburguesa'], ['🌭', 'salchicha|perrito|hot dog|frankfurt'],
+  ['🍕', 'pizza'], ['🌮', 'taco|burrito|quesadilla'], ['🥪', 'sandwich|bocadillo|sandwic'], ['🍣', 'sushi|maki'], ['🥟', 'empanada|empanadilla|dumpling'],
+  ['🥘', 'paella|guiso|cocido madrileno|cocido de|estofado|potaje|fabada'], ['🍜', 'sopa|caldo|ramen|crema de'], ['🥗', 'ensalada|lechuga|espinaca|rucula|canonigo|kale'],
+  ['🍫', 'chocolate|cacao|nutella|nocilla|kit kat|bombon'], ['🥣', 'cereal|corn flakes|choco flakes|flakes|muesli|granola|avena|copos|porridge|yogur|kefir|skyr|yogurt|yoghurt|yaourt'],
+  ['🍪', 'galleta|oreo|cookie'], ['🍩', 'donut|dona|rosquilla'], ['🥐', 'croissant|cruasan|bolleria|magdalena|napolitana|ensaimada|muffin'],
+  ['🍰', 'tarta|pastel|bizcocho|flan|natilla|brownie|cheesecake'], ['🍦', 'helado'], ['🍬', 'azucar|caramelo|gominola|golosina|chuche'], ['🍯', 'miel|mermelada|sirope'],
+  ['🍗', 'pollo|pavo|muslo|alita|contramuslo|chicken|poulet|turkey'], ['🥓', 'bacon|beicon|panceta|tocino'], ['🍖', 'jamon|chorizo|salchichon|fuet|salami|lomo embuchado|embutido|mortadela|fiambre'],
+  ['🥩', 'ternera|res|vaca|buey|cerdo|lomo|filete|carne|chuleta|solomillo|cordero|entrecot|costilla'],
+  ['🦐', 'gamba|langostino|marisco|mejillon|calamar|pulpo|sepia|almeja|cangrejo'],
+  ['🐟', 'pescado|merluza|bacalao|salmon|atun|sardina|dorada|lubina|trucha|caballa|boqueron|anchoa|rape|pez'],
+  ['🥚', 'huevo|tortilla|clara'], ['🧀', 'queso|requeson|mozzarella|burrata|cuajada|cheese|fromage|cheddar|parmesan'], ['🧈', 'mantequilla|margarina'], ['🫒', 'aceite|aceituna|oliva'],
+  ['🥛', 'leche|milk|lait|batido|bebida de avena|bebida de soja|bebida de almendra'], ['🍝', 'pasta|espagueti|macarron|fideo|tallarin|lasana|lasagna|ravioli|tortellini|gnocchi'],
+  ['🍚', 'arroz|rice|riz|quinoa|cuscus|bulgur'], ['🫘', 'lenteja|garbanzo|alubia|judias? blancas?|frijol|legumbre|hummus|soja|edamame|tofu'],
+  ['🍞', 'pan|bread|pain|tostada|biscote|baguette|chapata|panecillo|picos'], ['🥔', 'patata|papas?\\b|pure|boniato|batata|yuca'], ['🍿', 'palomitas'], ['🌽', 'maiz'],
+  ['🥑', 'aguacate|guacamole'], ['🍅', 'tomate|gazpacho|salmorejo'], ['🥒', 'pepino|calabacin|pepinillo'], ['🥕', 'zanahoria'], ['🫑', 'pimiento'],
+  ['🧅', 'cebolla|puerro'], ['🧄', 'ajo'], ['🍆', 'berenjena'], ['🍄', 'champinon|seta'], ['🥦', 'brocoli|coliflor|verdura|judias? verdes?|alcachofa|esparrago|col|repollo|guisante|acelga'],
+  ['🍌', 'platano|banana'], ['🍎', 'manzana'], ['🍐', 'pera'], ['🍊', 'naranja|mandarina|clementina'], ['🍋', 'limon|lima'], ['🍇', 'uva|pasa'],
+  ['🍓', 'fresa|frambuesa|frutos rojos'], ['🫐', 'arandano|mora'], ['🍉', 'sandia'], ['🍈', 'melon'], ['🍍', 'pina'], ['🥭', 'mango|papaya'],
+  ['🍑', 'melocoton|albaricoque|nectarina|ciruela'], ['🍒', 'cereza'], ['🥝', 'kiwi'], ['🥥', 'coco'], ['🌰', 'nuez|nueces|almendra|avellana|anacardo|pistacho|fruto seco|frutos secos|semilla|chia|lino'],
+  ['☕', 'cafe|capuchino|espresso|latte'], ['🍵', 'te |infusion|matcha'], ['🧃', 'zumo|jugo|juice|jus'], ['🥤', 'refresco|soda|coca|cola|fanta|sprite|bebida|energetica|monster|red bull|aquarius|isotonica'],
+  ['🍺', 'cerveza'], ['🍷', 'vino'], ['💧', 'agua'], ['🥫', 'salsa|sauce|ketchup|mayonesa|mostaza|tomate frito|conserva'], ['💪', 'proteina|whey|barrita'],
+].map(([e, k]) => [e, new RegExp(`\\b(${k.trim()})`)]);
+const foodIcon = f => {
+  const n = norm(f.name || '') + ' ';
+  return (FOOD_ICONS.find(([, re]) => re.test(n)) || [f.src === 'recipe' ? '🍲' : '🍽️'])[0];
+};

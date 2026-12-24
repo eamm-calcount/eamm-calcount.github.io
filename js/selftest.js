@@ -21,6 +21,10 @@
   pass &= ok(calcGoals({sex:'m', age:30, h:180, w:80, act:1.55, goal:'mantener', diet:'keto', ov:{}}).c === 25, 'keto 25 g');
   pass &= ok(near(calcGoals({sex:'m', age:30, h:180, w:80, bf:20, act:1.2, goal:'mantener', diet:'eq', ov:{}}).bmr, 1752), 'Katch-McArdle');
   pass &= ok(goalDate({goal:'perder', w:80, target:75, rate:.5}) instanceof Date && goalDate({goal:'perder', w:80, target:85, rate:.5}) === null, 'fecha meta');
+  // Iconos por nombre: lo concreto gana a lo general ("huevo cocido" no es un guiso, "papaya" no es una papa).
+  const icons = {'Pringles':'🍟', 'Huevo cocido':'🥚', 'Arroz blanco cocido':'🍚', 'Papaya':'🥭', 'Papa cocida':'🥔', 'Panceta':'🥓',
+    'Judías verdes cocidas':'🥦', 'Nam pla fish sauce':'🥫', 'Cosa rara':'🍽️'};
+  pass &= ok(Object.entries(icons).every(([n, e]) => foodIcon({name:n}) === e), 'iconos de alimentos');
   console.log(pass ? 'SELFTEST OK' : 'SELFTEST FALLA', r, r2);
   window.selftest = !!pass;
 })();

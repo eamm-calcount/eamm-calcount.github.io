@@ -22,7 +22,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 Outfit,system-ui,sans-serif;
- overflow-x:clip;padding-bottom:calc(var(--tab) + var(--safe-b) + 24px);font-variant-numeric:tabular-nums}
+ overflow-x:clip;padding-bottom:calc(var(--tab) + var(--safe-b) + 40px);font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -119,9 +119,9 @@ details.nut[open]>summary>.ic{transform:rotate(180deg)}
 .madd:active{transform:scale(.9)}
 .madd .ic{width:20px;height:20px;stroke-width:2.4}
 .meal.empty .madd{background:var(--field);color:var(--acc-ink)}
-.item{display:flex;width:100%;text-align:left;gap:12px;align-items:center;padding:10px 16px 10px 66px;min-height:54px;border-top:1px solid var(--line)}
+.item{display:flex;width:100%;text-align:left;gap:12px;align-items:center;padding:10px 16px;min-height:54px;border-top:1px solid var(--line)}
 .item:active{background:var(--field)}
-.item span:first-child{flex:1;display:grid}
+.item>span:nth-child(2){flex:1;display:grid;min-width:0}
 .item b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item small{font-size:13px}
 .item>span:last-child{font-size:15px;font-weight:600;white-space:nowrap}
@@ -132,8 +132,12 @@ nav.tabs .fab{flex:none;align-self:center;width:54px;height:54px;margin:0 6px;bo
  display:grid;place-items:center;box-shadow:0 6px 18px var(--glow);transition:transform .15s}
 nav.tabs .fab:active{transform:scale(.92)}
 nav.tabs .fab .ic{width:28px;height:28px;stroke-width:2.4}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;height:calc(var(--tab) + var(--safe-b));padding-bottom:var(--safe-b);
- background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex}
+/* Barra flotante y redondeada, como Fitia; debajo, el contenido se difumina hacia el fondo */
+nav.tabs{position:fixed;left:14px;right:14px;bottom:calc(10px + var(--safe-b));z-index:6;height:var(--tab);max-width:520px;margin:0 auto;padding:0 6px;
+ border-radius:26px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
+ border:1px solid var(--line);box-shadow:0 10px 30px #00000024;display:flex}
+.tabfade{position:fixed;left:0;right:0;bottom:0;z-index:5;height:calc(var(--tab) + var(--safe-b) + 44px);pointer-events:none;
+ background:linear-gradient(to top,var(--bg) 40%,color-mix(in srgb,var(--bg) 0%,transparent))}
 nav.tabs button{flex:1;display:grid;justify-items:center;align-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--mut)}
 nav.tabs button[aria-current=page]{color:var(--acc-ink);font-weight:700}
 nav.tabs button[aria-current=page] .ic{stroke-width:2.4}
@@ -171,10 +175,11 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 .danger{color:var(--acc-ink)}
 .full{width:100%;margin-top:16px}
 .res{display:flex;gap:12px;width:100%;text-align:left;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);min-height:60px}
-.res span:first-child{flex:1;display:grid}
+.res>span:first-child,.res .rmain>span:last-child{flex:1;display:grid}
 .res b{font-weight:500}
 .res small{font-size:13px}
-.res img{width:44px;height:44px;object-fit:contain;border-radius:10px;background:#fff}
+/* Icono del alimento (emoji en círculo suave), en el buscador y en el diario */
+.fic{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--field);font-size:22px;line-height:1}
 .tag{font-size:12px;padding:1px 8px;border-radius:9px;background:var(--acc-soft);color:var(--acc-ink);margin-left:6px;font-weight:600}
 .sect{font-size:13px;font-weight:700;color:var(--mut);margin:18px 0 4px;text-transform:uppercase;letter-spacing:.04em}
 .cam{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:4/3}
@@ -206,7 +211,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 .soon h2{font-size:22px;margin-bottom:8px}
 
 /* ---------- Aviso ---------- */
-#toast{position:fixed;left:50%;bottom:calc(var(--tab) + var(--safe-b) + 16px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;
+#toast{position:fixed;left:50%;bottom:calc(var(--tab) + var(--safe-b) + 24px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;
  background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;z-index:50;font-size:15px;max-width:calc(100vw - 32px);animation:up .25s}
 #toast button{color:var(--acc);font-weight:700;color:#ff6066}
 
@@ -273,7 +278,6 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 @media(prefers-reduced-motion:reduce){.vmic.on,.menu{animation:none}}
 
 /* ---------- Receta ---------- */
-.res img.cover{object-fit:cover;background:var(--field)}
 .rphoto{display:grid;place-items:center;margin:4px 0 0;height:150px;border-radius:var(--r);border:2px dashed var(--line);background:var(--field);overflow:hidden;cursor:pointer;color:var(--mut)}
 .rphoto img{width:100%;height:100%;object-fit:cover}
 .rphoto span{display:grid;justify-items:center;gap:6px;font-weight:600}
@@ -328,8 +332,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 .obw .credit b{color:var(--ink);font-weight:600}
 .obchips{padding:0;flex-wrap:wrap}
 .obm{display:grid;gap:8px;margin-top:6px}
-.obmh,.obmr{display:grid;grid-template-columns:minmax(0,1fr) 96px 64px 36px;gap:6px;align-items:center}
-.obmh{font-size:12px;color:var(--mut);padding:0 4px}
+.obmr{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:6px;align-items:center}
 .obmr input{height:44px;border-radius:14px;padding:0 10px;font-size:15px}
 .obmr input[type=number]{text-align:center;padding:0 4px}
 .obmr .icon{width:36px;height:36px;color:var(--mut)}

@@ -21,21 +21,24 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=11">
-<link rel="stylesheet" href="css/splash.css?v=11">
+<link rel="stylesheet" href="css/app.css?v=12">
+<link rel="stylesheet" href="css/splash.css?v=12">
 </head>
 <body>
 <!-- Pantalla de apertura: sigue a la de Android (mismo rojo y logo). Ajustes en css/splash.css; ?splash = modo prueba. -->
 <div id="splash" aria-hidden="true">
-  <p class="sp-top">WE’RE ALL GONNA</p>
-  <div class="sp-fig"><img class="sp-body" src="img/splash-body.png" alt=""></div>
-  <p class="sp-word"><span class="sp-c0">C</span><span class="sp-rest">alCount</span></p>
-  <div class="sp-knock" aria-hidden="true"><p class="sp-word"><span class="sp-c0">C</span><span class="sp-rest">alCount</span></p></div>
-  <div class="sp-fig"><img class="sp-c" src="img/splash-c.png" alt=""></div>
-  <p class="sp-bot">MAKE IT BRAH</p>
+  <div class="sp-glow"></div>
+  <div class="sp-stage">
+    <p class="sp-top">WE’RE ALL GONNA</p>
+    <div class="sp-fig"><img class="sp-body" src="img/splash-body.png" alt=""></div>
+    <p class="sp-word">CalCount</p>
+    <div class="sp-knock"></div>
+    <div class="sp-fig"><img class="sp-c" src="img/splash-c.png" alt=""></div>
+    <p class="sp-bot">MAKE IT BRAH</p>
+  </div>
   <small class="sp-by">por Elian Alejandro Montalvo Moreno</small>
 </div>
-<script src="js/splash.js?v=11"></script>
+<script src="js/splash.js?v=12"></script>
 
 <!-- Iconos (trazos propios, estilo línea) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -191,6 +194,7 @@
   </section>
 </main>
 
+<div class="tabfade"></div>
 <nav class="tabs">
   <button data-v="hoy" aria-current="page"><svg class="ic"><use href="#i-book"/></svg>Diario</button>
   <button data-v="plan"><svg class="ic"><use href="#i-cal"/></svg>Plan</button>
@@ -381,12 +385,12 @@
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=11"></script>
-<script src="js/ui.js?v=11"></script>
-<script src="js/nutrition.js?v=11"></script>
-<script src="js/store.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
-<script src="js/recipe.js?v=11"></script>
-<script src="js/onboarding.js?v=11"></script>
+<script src="foods.js?v=12"></script>
+<script src="js/ui.js?v=12"></script>
+<script src="js/nutrition.js?v=12"></script>
+<script src="js/store.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
+<script src="js/recipe.js?v=12"></script>
+<script src="js/onboarding.js?v=12"></script>
 </body>
 </html>

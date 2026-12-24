@@ -57,9 +57,9 @@ const STEPS = [
       : O.goal === 'ganar' && O.target <= O.w && 'Para ganar músculo, el peso deseado tiene que ser mayor que el actual'},
   {id:'diet', t:'Tipo de dieta', s:'Cambia cómo se reparten tus macros. Lo puedes cambiar luego.', html:() =>
     Object.entries(DIETS).map(([k, [n, d]]) => opt('diet', k, n, d)).join(''), ok:() => !O.diet && 'Elige una opción'},
-  {id:'meals', t:'¿Qué comidas haces?', s:'Elige las tuyas y su hora. Solo verás estas en tu diario.', btn:() => obOnly ? 'Guardar' : 'Continuar', html:mealsHTML,
+  {id:'meals', t:'¿Qué comidas haces?', s:'Elige las tuyas. Solo verás estas en tu diario.', btn:() => obOnly ? 'Guardar' : 'Continuar', html:mealsHTML,
     read:() => { readMeals(); normMeals() }, ok:() => !O.meals.length ? 'Elige al menos una comida'
-      : O.meals.some(m => !m.n.trim()) ? 'Pon nombre a todas las comidas' : O.meals.some(m => !/^\d\d:\d\d$/.test(m.t)) && 'Pon la hora de cada comida'},
+      : O.meals.some(m => !m.n.trim()) && 'Pon nombre a todas las comidas'},
   {id:'load', btn:'', html:() => `<div class="obw"><div class="ring obring" id="obRing"></div><h1>Creando tu plan…</h1>
     <ul class="obl"><li>Calculando tu metabolismo</li><li>Ajustando tus macros</li><li>Repartiendo tus comidas</li></ul></div>`},
   {id:'done', btn:'Empezar', html:() => {
@@ -69,7 +69,7 @@ const STEPS = [
       <div class="goalgrid" style="grid-template-columns:repeat(3,1fr);margin-top:14px">
         ${MAC.map(([k, n]) => `<div><b>${G[k]} g</b><small>${n}</small></div>`).join('')}</div></div>
     <div class="kv card">${[['Agua', `${(wg / 1000).toLocaleString('es')} L al día`], ['Mantenimiento', `${G.tdee} kcal`], ['Metabolismo basal', `${G.bmr} kcal`],
-      gd && ['Meta', `${fmt(O.target)} kg hacia el ${dmy(gd)}`], ['Comidas', O.meals.map(m => `${m.n} ${Math.round(m.s * 100)} %`).join(' · ')]]
+      gd && ['Meta', `${fmt(O.target)} kg hacia el ${dmy(gd)}`], ['Comidas', O.meals.map(m => m.n).join(' · ')]]
       .filter(Boolean).map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
     ${G.floored ? '<p class="warn">Tu objetivo se ha subido al mínimo seguro para tu metabolismo; perderás algo más despacio.</p>' : ''}
     <p class="note" style="text-align:center;margin-top:10px">Puedes cambiarlo todo en Perfil.</p>` }}
@@ -82,19 +82,15 @@ function mealsHTML() {
     ${O.meals.filter(m => !MEAL_SUG.some(x => x[0] === m.n)).map(m => `<button type="button" data-meal="${esc(m.n)}" aria-selected="true">${esc(m.n)}</button>`).join('')}</div>
   <div class="sbar" style="padding:0;margin-top:6px"><input id="obNew" type="text" maxlength="24" placeholder="Otra comida (p. ej. Batido)">
     <button class="icon" type="button" id="obAdd" aria-label="Añadir comida"><svg class="ic"><use href="#i-plus"/></svg></button></div>
-  <div class="obm">${O.meals.length ? `<div class="obmh"><span>Comida</span><span>Hora</span><span>% kcal</span></div>` : ''}
+  <div class="obm">
   ${O.meals.map((m, i) => `<div class="obmr" data-i="${i}">
     <input data-f="n" type="text" maxlength="24" value="${esc(m.n)}" aria-label="Nombre">
-    <input data-f="t" type="time" value="${m.t}" aria-label="Hora de ${esc(m.n)}">
-    <input data-f="s" type="number" inputmode="numeric" min="1" max="100" value="${Math.round(m.s * 100)}" aria-label="Porcentaje de kcal de ${esc(m.n)}">
-    <button class="icon" type="button" data-rm="${i}" aria-label="Quitar ${esc(m.n)}"><svg class="ic s"><use href="#i-x"/></svg></button></div>`).join('')}
-  ${O.meals.length ? `<p class="note" id="obSum"></p>` : ''}</div>`;
+    <button class="icon" type="button" data-rm="${i}" aria-label="Quitar ${esc(m.n)}"><svg class="ic s"><use href="#i-x"/></svg></button></div>`).join('')}</div>`;
 }
 function readMeals() {
   $$('#obBody .obmr').forEach(r => {
     const m = O.meals[r.dataset.i]; if (!m) return;
-    m.n = r.querySelector('[data-f=n]').value; m.t = r.querySelector('[data-f=t]').value;
-    const s = parseFloat(r.querySelector('[data-f=s]').value); if (s > 0) m.s = s / 100;
+    m.n = r.querySelector('[data-f=n]').value;
   });
 }
 const sortMeals = () => O.meals.sort((a, b) => a.t.localeCompare(b.t));
@@ -110,12 +106,6 @@ function toggleMeal(n) {
   }
   O.meals = shareMeals(sortMeals()); paintOb();
 }
-function obSumNote() {
-  const e = $('#obSum'); if (!e) return;
-  const t = O.meals.reduce((a, m) => a + Math.round(m.s * 100), 0);
-  e.textContent = t === 100 ? 'El reparto suma 100 %.' : `El reparto suma ${t} %; al guardar se ajusta para que sume 100 %.`;
-}
-
 // ---------- Flujo ----------
 function openOnboarding(start = 0) {
   obOnly = start === 'meals' ? 'meals' : null;
@@ -141,7 +131,6 @@ function paintOb() {
   const b = typeof st.btn === 'function' ? st.btn() : st.btn ?? 'Continuar';
   $('#obNext').textContent = b; $('#obNext').parentElement.hidden = !b;
   $('#obBody').scrollTop = 0;
-  obSumNote();
   if (st.id === 'load') {
     ring($('#obRing'), 0, 96, 8); setTimeout(() => ring($('#obRing'), 1, 96, 8), 50);
     $$('.obl li').forEach((li, i) => setTimeout(() => li.classList.add('on'), 350 + i * 450));
@@ -156,11 +145,9 @@ function go(d) {
   if (i >= STEPS.length) return finishOb();
   obStep = i; paintOb();
 }
-// Ordena por hora y hace que el reparto sume 100 %.
+// Ordena por la hora sugerida y reparte las kcal solo (la comida principal pesa más que un snack).
 function normMeals() {
-  sortMeals();
-  const tot = O.meals.reduce((a, m) => a + m.s, 0) || 1;
-  O.meals = O.meals.map(m => ({id:m.id, n:m.n.trim(), t:m.t, s:+(m.s / tot).toFixed(3)}));
+  O.meals = shareMeals(sortMeals().map(m => ({id:m.id, n:m.n.trim(), t:m.t})));
 }
 function finishOb() {
   readMeals(); normMeals();
@@ -201,7 +188,7 @@ $('#obBody').addEventListener('click', e => {
 $('#obBody').addEventListener('input', e => {
   const k = e.target.dataset.n;
   if (k) { const v = parseFloat(e.target.value); O[k] = isFinite(v) ? v : null; if (k === 'target' && STEPS[obStep].id === 'pace') paceLive() }
-  if (e.target.closest('.obmr')) { readMeals(); obSumNote() }
+  if (e.target.closest('.obmr')) readMeals()
 });
 $('#obBody').addEventListener('change', e => { if (e.target.dataset.f === 't') { readMeals(); sortMeals(); paintOb() } });
 $('#obBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'obNew') { e.preventDefault(); $('#obAdd').click() } });

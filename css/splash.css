@@ -1,9 +1,10 @@
-/* ============ Pantalla de apertura animada (~2.2 s) ============
+/* ============ Pantalla de apertura animada (~4.1 s) ============
    Todo lo ajustable está en las variables de #splash:
    color, tipografías, curvas (easing) y tiempos. js/splash.js lee
    --t-out y --t-out-d para saber cuándo quitarla.
-   Secuencia: 0–0.5 s icono · 0.5–1.3 s la C se va a la izquierda y
-   se despliega "CalCount" · 1.1–1.8 s lema · 1.8–2.2 s salida.      */
+   Secuencia: 0–0.7 s el icono aparece (enfoca y crece) · 0.75–1.5 s la C
+   se va a su sitio en la palabra · 1.15–2.05 s "alCount" letra a letra ·
+   1.95–3.0 s lema · ~0.65 s de pausa para leer · 3.65–4.1 s salida.  */
 #splash{
   /* Color y tipografías */
   --sp-red:#e3262d;              /* mismo rojo que el icono y la pantalla de Android */
@@ -16,15 +17,17 @@
   --sp-stroke:.11em;             /* grosor del contorno rojo de las letras */
   --sp-fig-w:min(54vw,27vh);     /* ancho de la silueta */
   /* Curvas */
-  --sp-ease-in:cubic-bezier(.3,1.35,.5,1);   /* aparición del icono, con rebote leve */
-  --sp-ease-move:cubic-bezier(.65,0,.35,1);  /* deslizamiento de la C y despliegue */
+  --sp-ease-in:cubic-bezier(.16,1,.3,1);     /* aparición: rápida al principio, se posa suave */
+  --sp-ease-move:cubic-bezier(.7,0,.25,1);   /* deslizamiento de la C */
+  --sp-ease-letter:cubic-bezier(.2,.9,.25,1);/* cada letra */
   --sp-ease-rise:cubic-bezier(.2,.8,.2,1);   /* lema */
-  --sp-ease-out:cubic-bezier(.4,0,1,1);      /* salida */
+  --sp-ease-out:cubic-bezier(.5,0,.75,0);    /* salida */
   /* Tiempos */
-  --t-in:0s;      --t-in-d:.45s;
-  --t-move:.5s;   --t-move-d:.8s;
-  --t-motto:1.1s; --t-motto-d:.55s; --t-motto-step:.15s;
-  --t-out:1.8s;   --t-out-d:.4s;
+  --t-in:0s;         --t-in-d:.7s;
+  --t-move:.75s;     --t-move-d:.75s;
+  --t-letters:1.15s;   --t-letter-d:.5s;  --t-letter-step:.065s;
+  --t-motto:1.95s;   --t-motto-d:.7s;   --t-motto-step:.18s;
+  --t-out:3.65s;     --t-out-d:.45s;
 
   /* derivados (no tocar) */
   --sp-fig-h:calc(var(--sp-fig-w) * 1.4976);   /* proporción de img/splash-body.png (414×620) */
@@ -32,11 +35,19 @@
   position:fixed;inset:0;z-index:999;overflow:hidden;background:var(--sp-red);color:#fff;
   animation:sp-out var(--t-out-d) var(--sp-ease-out) var(--t-out) forwards;
 }
+/* Luz suave detrás de la figura y bordes algo más oscuros. Empieza invisible para enlazar con la pantalla roja lisa de Android */
+.sp-glow{position:absolute;inset:0;opacity:0;
+  background:radial-gradient(circle at 50% 46%,#ffffff2e 0,#ffffff00 min(46vw,24vh),#0000 62%,#00000024 100%);
+  animation:sp-fade 1.4s ease-out .15s forwards}
+/* Todo lo que aparece junto: se funde como un solo bloque (sin transparencias que se pisen) y crece muy despacio */
+.sp-stage{position:absolute;inset:0;
+  animation:sp-in var(--t-in-d) var(--sp-ease-in) var(--t-in) both,
+            sp-drift calc(var(--t-out) + var(--t-out-d)) cubic-bezier(.3,0,.6,1) both}
 .sp-fig{position:absolute;left:50%;top:50%;width:var(--sp-fig-w);height:var(--sp-fig-h);translate:-50% -50%;
-  animation:sp-in var(--t-in-d) var(--sp-ease-in) var(--t-in) both}
+  animation:sp-focus var(--t-in-d) var(--sp-ease-in) var(--t-in) both}
 .sp-fig img{position:absolute;display:block}
 .sp-body{inset:0;width:100%;height:100%}
-/* La C va en una segunda capa igual a la silueta, por encima del texto. Posición, igual que en el icono, igual que en el icono (img/splash-c.png, 254×280) */
+/* La C va en una segunda capa igual a la silueta, por encima del texto. Posición igual que en el icono (img/splash-c.png, 254×280) */
 .sp-c{left:9.90%;top:46.77%;width:61.35%;height:45.16%;
   animation:sp-c var(--t-move-d) var(--sp-ease-move) var(--t-move) forwards}
 
@@ -44,35 +55,40 @@
 .sp-word{position:absolute;left:50%;width:max-content;top:calc(50% + var(--sp-fig-h) * .1935);translate:-50% -50%;margin:0;
   font:var(--sp-word-weight) var(--sp-word-size)/1 var(--sp-font);letter-spacing:-.025em;white-space:nowrap;
   -webkit-text-stroke:var(--sp-stroke) var(--sp-red);paint-order:stroke fill}
+.sp-word span{display:inline-block}
 /* Copia de la palabra en rojo, recortada con la silueta: dentro del torso las letras salen rojas y el torso se sigue viendo entero */
 .sp-knock{position:absolute;inset:0;
   -webkit-mask:url(../img/splash-body.png) center/var(--sp-fig-w) var(--sp-fig-h) no-repeat;
   mask:url(../img/splash-body.png) center/var(--sp-fig-w) var(--sp-fig-h) no-repeat}
 .sp-knock .sp-word{color:var(--sp-red);-webkit-text-stroke-color:#fff} /* contorno blanco: tapa el rojo de debajo y las letras quedan finas */
-.sp-c0{opacity:0;animation:sp-show .16s linear calc(var(--t-move) + var(--t-move-d) - .16s) forwards}
-/* El resto sale desde detrás de la C: el borde izquierdo del recorte sigue a la C (--sp-rf lo calcula js/splash.js) */
-.sp-rest{display:inline-block;animation:sp-unfold var(--t-move-d) var(--sp-ease-move) var(--t-move) both}
+/* La C de texto aparece mientras la del icono se desvanece encima: cambio sin salto */
+.sp-c0{opacity:0;animation:sp-fade calc(var(--t-move-d) * .3) linear calc(var(--t-move) + var(--t-move-d) * .7) forwards}
+/* El resto, letra a letra de izquierda a derecha, saliendo de detrás de la C (--i lo pone js/splash.js) */
+.sp-l{animation:sp-letter var(--t-letter-d) var(--sp-ease-letter) calc(var(--t-letters) + var(--i) * var(--t-letter-step)) both}
 
-/* Lema: arriba y abajo de la silueta */
+/* Lema: arriba y abajo de la silueta. El espaciado se cierra mientras aparece */
 .sp-top,.sp-bot{position:absolute;left:0;right:0;margin:0;text-align:center;
   font:var(--sp-motto-weight) var(--sp-motto-size)/1.1 var(--sp-motto-font);letter-spacing:.06em;
-  animation:sp-rise var(--t-motto-d) var(--sp-ease-rise) var(--t-motto) both}
+  animation:sp-motto var(--t-motto-d) var(--sp-ease-rise) var(--t-motto) both}
 .sp-top{bottom:calc(50% + var(--sp-fig-h) / 2 + 22px)}
 .sp-bot{top:calc(50% + var(--sp-fig-h) / 2 + 22px);animation-delay:calc(var(--t-motto) + var(--t-motto-step))}
 .sp-by{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));text-align:center;
-  color:#ffffffb3;font:500 12px var(--sp-font);
+  color:#ffffffb3;font:500 12px var(--sp-font);letter-spacing:.02em;
   animation:sp-rise var(--t-motto-d) var(--sp-ease-rise) calc(var(--t-motto) + 2 * var(--t-motto-step)) both}
 
 /* Botón de prueba (solo con ?splash) */
 #spReplay{position:fixed;z-index:1000;left:50%;translate:-50% 0;bottom:calc(64px + env(safe-area-inset-bottom,0px));
   padding:12px 20px;border:0;border-radius:999px;background:#fff;color:#111;font:700 14px var(--sp-font);box-shadow:0 6px 20px #0004}
 
-@keyframes sp-in{from{opacity:0;scale:.6}}
-@keyframes sp-c{82%{opacity:1}to{translate:var(--sp-cx,0) var(--sp-cy,0);scale:var(--sp-cs,1);opacity:0}}
-@keyframes sp-show{to{opacity:1}}
-@keyframes sp-unfold{from{clip-path:inset(-.3em calc(100% - var(--sp-rf,0%)) -.3em var(--sp-rf,0%))}to{clip-path:inset(-.3em)}}
-@keyframes sp-rise{from{opacity:0;translate:0 14px}}
-@keyframes sp-out{to{opacity:0;scale:1.04;visibility:hidden}}
+@keyframes sp-fade{to{opacity:1}}
+@keyframes sp-in{from{opacity:0;scale:.88}}
+@keyframes sp-focus{from{filter:blur(10px)}to{filter:blur(0)}}
+@keyframes sp-drift{from{transform:scale(1)}to{transform:scale(1.035)}}
+@keyframes sp-c{70%{opacity:1}to{translate:var(--sp-cx,0) var(--sp-cy,0);scale:var(--sp-cs,1);opacity:0}}
+@keyframes sp-letter{from{opacity:0;translate:-.3em 0;filter:blur(.06em)}to{opacity:1;translate:0;filter:blur(0)}}
+@keyframes sp-motto{from{opacity:0;translate:0 12px;letter-spacing:.32em;filter:blur(3px)}to{filter:blur(0)}}
+@keyframes sp-rise{from{opacity:0;translate:0 10px}}
+@keyframes sp-out{to{opacity:0;scale:1.05;visibility:hidden}}
 
 /* Movimiento reducido: solo el icono y un fundido */
 @media (prefers-reduced-motion:reduce){
