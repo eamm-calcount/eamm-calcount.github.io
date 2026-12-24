@@ -21,8 +21,8 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=18">
-<link rel="stylesheet" href="css/splash.css?v=18">
+<link rel="stylesheet" href="css/app.css?v=19">
+<link rel="stylesheet" href="css/splash.css?v=19">
 </head>
 <body>
 <!-- Pantalla de apertura: sigue a la de Android (mismo rojo y logo). Ajustes en css/splash.css; ?splash = modo prueba. -->
@@ -32,20 +32,19 @@
   <div class="sp-beam"></div>
   <div class="sp-sparks"></div>
   <div class="sp-stage">
-    <svg class="sp-ring" viewBox="0 0 100 100"><circle class="sp-track" cx="50" cy="50" r="49"/><circle class="sp-arc" cx="50" cy="50" r="49" pathLength="100"/></svg>
-    <div class="sp-shock"></div>
-    <div class="sp-pool"></div>
     <p class="sp-top"><b>WE’RE ALL GONNA</b></p>
-    <div class="sp-fig sp-figb"><img class="sp-body" src="img/splash-body.png" alt=""></div>
+    <div class="sp-hero">
+      <svg class="sp-ring" viewBox="0 0 100 100"><circle class="sp-track" cx="50" cy="50" r="49"/><circle class="sp-arc" cx="50" cy="50" r="49" pathLength="100"/></svg>
+      <div class="sp-shock"></div>
+      <div class="sp-fig"><img class="sp-body" src="img/splash-body.png" alt=""><img class="sp-c" src="img/splash-c.png" alt=""></div>
+    </div>
     <p class="sp-word">CalCount</p>
-    <div class="sp-knock"></div>
-    <div class="sp-fig"><img class="sp-c" src="img/splash-c.png" alt=""></div>
     <p class="sp-bot"><b>MAKE IT BRAH</b></p>
   </div>
   <div class="sp-grain"></div>
   <small class="sp-by">por Elian Alejandro Montalvo Moreno</small>
 </div>
-<script src="js/splash.js?v=18"></script>
+<script src="js/splash.js?v=19"></script>
 
 <!-- Iconos (trazos propios, estilo línea) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -441,15 +440,15 @@
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=18"></script>
-<script src="js/ui.js?v=18"></script>
-<script src="js/nutrition.js?v=18"></script>
-<script src="js/store.js?v=18"></script>
-<script src="js/app.js?v=18"></script>
-<script src="js/progress.js?v=18"></script>
-<script src="js/photo.js?v=18"></script>
-<script src="js/plan.js?v=18"></script>
-<script src="js/recipe.js?v=18"></script>
-<script src="js/onboarding.js?v=18"></script>
+<script src="foods.js?v=19"></script>
+<script src="js/ui.js?v=19"></script>
+<script src="js/nutrition.js?v=19"></script>
+<script src="js/store.js?v=19"></script>
+<script src="js/app.js?v=19"></script>
+<script src="js/progress.js?v=19"></script>
+<script src="js/photo.js?v=19"></script>
+<script src="js/plan.js?v=19"></script>
+<script src="js/recipe.js?v=19"></script>
+<script src="js/onboarding.js?v=19"></script>
 </body>
 </html>
