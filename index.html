@@ -21,7 +21,7 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=19">
+<link rel="stylesheet" href="css/app.css?v=22">
 <link rel="stylesheet" href="css/splash.css?v=21">
 </head>
 <body>
@@ -111,11 +111,6 @@
 </div></header>
 
 <main id="v-hoy" class="wrap">
-  <section class="card install" id="installCard" hidden>
-    <svg class="ic l"><use href="#i-phone"/></svg>
-    <div><h2>Instala CalCount</h2><div id="installBody"></div></div>
-    <button class="icon" id="installX" aria-label="Ocultar" style="margin:-10px -10px 0 0"><svg class="ic s"><use href="#i-x"/></svg></button>
-  </section>
 
   <section class="card sum" id="kcalCard">
     <div class="sumtop">
@@ -153,6 +148,11 @@
     <div id="micros"></div>
     <p class="note" style="margin-top:12px">Los productos escaneados no siempre traen todos los micros; solo se suman los que tienen datos.</p>
   </details>
+  <section class="card install" id="installCard" hidden>
+    <svg class="ic l"><use href="#i-phone"/></svg>
+    <div><h2>Instala CalCount</h2><div id="installBody"></div></div>
+    <button class="icon" id="installX" aria-label="Ocultar" style="margin:-10px -10px 0 0"><svg class="ic s"><use href="#i-x"/></svg></button>
+  </section>
 </main>
 
 <main id="v-plan" class="wrap" hidden>
@@ -276,17 +276,13 @@
     </div>
   </div>
   <div id="sbar">
-    <div class="sbar">
+    <label class="sbar">
       <input id="q" type="search" placeholder="Busca un alimento" autocomplete="off" aria-label="Buscar alimento">
-      <button class="icon" id="micBtn" aria-label="Registrar por voz o texto"><svg class="ic"><use href="#i-mic"/></svg></button>
-      <button class="icon" id="scanBtn" aria-label="Escanear código de barras"><svg class="ic"><use href="#i-scan"/></svg></button>
-    </div>
-    <div class="chips" id="chips" role="tablist">
+    </label>
+    <div class="utabs" id="chips" role="tablist">
       <button role="tab" data-f="rec" aria-selected="true">Recientes</button>
-      <button role="tab" data-f="meals" aria-selected="false">Comidas</button>
       <button role="tab" data-f="fav" aria-selected="false">Favoritos</button>
       <button role="tab" data-f="mine" aria-selected="false">Mis alimentos</button>
-      <button role="tab" data-f="rcp" aria-selected="false">Recetas</button>
     </div>
   </div>
   <div class="body">
@@ -379,6 +375,13 @@
       </form>
     </section>
   </div>
+  <nav class="apill" id="apill" aria-label="Formas de añadir">
+    <button data-p="rcp"><svg class="ic"><use href="#i-bowl"/></svg><span>Recetas</span></button>
+    <button data-p="foto"><svg class="ic"><use href="#i-camera"/></svg><span>Foto IA</span></button>
+    <button data-p="buscar" aria-current="true"><svg class="ic"><use href="#i-search"/></svg><span>Buscar</span></button>
+    <button data-p="escanear"><svg class="ic"><use href="#i-scan"/></svg><span>Código</span></button>
+    <button data-p="voz"><svg class="ic"><use href="#i-mic"/></svg><span>Voz</span></button>
+  </nav>
 </div></dialog>
 
 <!-- Crear receta -->
@@ -458,15 +461,15 @@
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=19"></script>
-<script src="js/ui.js?v=19"></script>
-<script src="js/nutrition.js?v=19"></script>
-<script src="js/store.js?v=19"></script>
-<script src="js/app.js?v=19"></script>
-<script src="js/progress.js?v=19"></script>
-<script src="js/photo.js?v=19"></script>
-<script src="js/plan.js?v=19"></script>
-<script src="js/recipe.js?v=19"></script>
-<script src="js/onboarding.js?v=19"></script>
+<script src="foods.js?v=22"></script>
+<script src="js/ui.js?v=22"></script>
+<script src="js/nutrition.js?v=22"></script>
+<script src="js/store.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
+<script src="js/progress.js?v=22"></script>
+<script src="js/photo.js?v=22"></script>
+<script src="js/plan.js?v=22"></script>
+<script src="js/recipe.js?v=22"></script>
+<script src="js/onboarding.js?v=22"></script>
 </body>
 </html>

@@ -115,16 +115,19 @@ details.nut[open]>summary>.ic{transform:rotate(180deg)}
 .meal h3{font-size:16px;font-weight:700}
 .mh small{font-size:13px}
 .mh small b{color:var(--ink);font-weight:700}
-.madd{width:38px;height:38px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:grid;place-items:center;flex:none;transition:transform .12s}
+.madd{width:34px;height:34px;border-radius:50%;background:none;color:var(--acc-ink);box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center;flex:none;transition:transform .12s}
 .madd:active{transform:scale(.9)}
-.madd .ic{width:20px;height:20px;stroke-width:2.4}
-.meal.empty .madd{background:var(--field);color:var(--acc-ink)}
+.madd .ic{width:18px;height:18px;stroke-width:2.4}
+.madd:active{background:var(--acc);color:var(--on-acc);box-shadow:none}
+.mh small i{font-style:normal;margin:0 6px;opacity:.6}
 .item{display:flex;width:100%;text-align:left;gap:12px;align-items:center;padding:10px 16px;min-height:54px;border-top:1px solid var(--line)}
 .item:active{background:var(--field)}
 .item>span:nth-child(2){flex:1;display:grid;min-width:0}
 .item b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item small{font-size:13px}
 .item>span:last-child{font-size:15px;font-weight:600;white-space:nowrap}
+.item .ikc{display:grid;text-align:right;line-height:1.25}
+.item .ikc small{font-size:12px;font-weight:400;color:var(--mut)}
 
 /* ---------- Botón + y pestañas ---------- */
 /* El + va en el centro de la barra de pestañas, para no tapar los + de cada comida. */
@@ -237,9 +240,8 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 .menu button{display:flex;align-items:center;gap:12px;width:100%;height:48px;padding:0 14px;border-radius:14px;font-weight:500;text-align:left}
 .menu button:active{background:var(--field)}
 .menu .ic{color:var(--acc)}
-.sbar{display:flex;align-items:center;gap:4px;padding:0 10px 0 16px}
-.sbar input{flex:1}
-.sbar .icon .ic{color:var(--mut)}
+.sbar{display:block;padding:0 16px}
+.sbar input{height:48px;border-radius:24px}
 .chips{display:flex;gap:8px;padding:12px 16px 4px;overflow-x:auto;scrollbar-width:none}
 .chips button{height:36px;padding:0 16px;border-radius:18px;font-weight:600;font-size:14px;background:var(--field);color:var(--mut);white-space:nowrap;transition:background .15s,color .15s}
 .chips button[aria-selected=true]{background:var(--ink);color:var(--sheet)}
@@ -249,11 +251,32 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 
 /* Fila de resultado: toca para elegir cantidad, + para añadir la ración al momento */
 .res .rmain{flex:1;display:flex;gap:12px;align-items:center;text-align:left;min-width:0;min-height:44px}
-.res .rmain span{display:grid;min-width:0}
+.res .rmain>span{display:grid;min-width:0}
 .res .rmain b{overflow:hidden;text-overflow:ellipsis}
 .qadd{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--acc-soft);color:var(--acc-ink);transition:transform .12s}
 .qadd:active{transform:scale(.88);background:var(--acc);color:var(--on-acc)}
 .qadd .ic{stroke-width:2.6}
+/* Añadir alimento estilo Fitia: pestañas subrayadas, filas limpias, barra flotante */
+.utabs{display:flex;margin:10px 16px 0;border-bottom:1px solid var(--line)}
+.utabs button{flex:1;height:44px;font-weight:600;font-size:15px;color:var(--mut);border-bottom:2.5px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s}
+.utabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.res .rtx{flex:1}
+.res .rtx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}
+.res .rkc{text-align:right;flex:none;max-width:38%}
+.res .rkc small{font-size:12px;color:var(--mut);white-space:nowrap}
+.res .rkc b{font-weight:700;font-size:15px;white-space:nowrap}
+.res .tag{display:inline-block;font-style:normal;font-size:11px;line-height:17px;padding:0 7px;margin:0 6px 0 0;vertical-align:1px}
+#add .qadd{width:32px;height:32px;background:none;color:var(--mut);box-shadow:inset 0 0 0 1.5px var(--line)}
+#add .qadd:active{background:var(--acc);color:var(--on-acc);box-shadow:none}
+#add .sect{margin:18px 0 2px;font-size:12px}
+.vmore{display:flex;align-items:center;gap:4px;margin:12px auto 2px;height:32px;padding:0 14px;border-radius:16px;background:var(--field);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+#add .body{padding-bottom:calc(104px + var(--safe-b))}
+.apill{position:absolute;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);display:flex;gap:2px;padding:6px;border-radius:30px;background:#1c1c1f;box-shadow:0 10px 30px #0005;z-index:4}
+.apill[hidden]{display:none}
+.apill button{display:grid;justify-items:center;gap:2px;width:62px;padding:7px 0 6px;border-radius:24px;color:#a9a9b0;font-size:11px;font-weight:600;transition:background .15s,color .15s}
+.apill button .ic{width:21px;height:21px}
+.apill button[aria-current]{background:#fff;color:#111}
+.apill button:active{transform:scale(.94)}
 .star[aria-pressed=true]{color:var(--acc)}
 .star[aria-pressed=true] .ic{fill:var(--acc)}
 
@@ -456,6 +479,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 .phimg.sm div{display:grid;min-width:0}
 .phimg.sm b{font-size:18px;line-height:1.2}
 .phmsg{text-align:center;font-weight:600;font-size:17px;margin:8px 0 6px}
+.phdet{text-align:center;word-break:break-word;margin:0 0 12px}
 .phtot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;padding:12px 6px;border-radius:20px;background:var(--acc-soft);margin-bottom:12px}
 .phtot b{display:block;font-size:19px}
 .phtot b span{font-size:11px;color:var(--mut);font-weight:600}

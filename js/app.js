@@ -49,9 +49,9 @@ function renderDay() {
   $('#kcalCard').classList.toggle('over', left < 0);
   $('#kGoal').textContent = KG; $('#kEaten').textContent = Math.round(t.kcal);
   const kf = $('#kGauge .fg'); kf.getBoundingClientRect(); kf.style.strokeDashoffset = 100 - Math.min(1, t.kcal / KG) * 100;
-  const sc = items.length ? dayScore(t, G, KG, water[day] || 0, waterGoal()) : null;
-  $('#kPills').innerHTML = `<button type="button" class="kp" data-go="prog"><span>⭐</span>Nota del día <b>${sc ?? '–'}</b></button>
-    <button type="button" class="kp" data-go="ex"><span>🔥</span>Ejercicio <b>${burn ? (bonus(day) ? '+' : '') + burn : 0}</b> kcal</button>`;
+  // Tarjeta limpia como Fitia: solo una línea si el ejercicio suma kcal al objetivo (la nota del día está en Progreso).
+  $('#kPills').innerHTML = bonus(day) ? `<button type="button" class="kp" data-go="ex"><span>🔥</span>Objetivo con <b>+${bonus(day)}</b> kcal de ejercicio</button>` : '';
+  $('#kPills').hidden = !bonus(day);
 
   if (!$('#macs').children.length) $('#macs').innerHTML = MAC.map(([k, n]) => `<div class="mc ${k}"><small>${n}</small><b class="num"></b><div class="track"><i></i></div></div>`).join('');
   for (const [k] of MAC) {
@@ -74,12 +74,12 @@ function renderDay() {
     const es = items.filter(e => m === '_otras' ? !ids.has(e.meal) : e.meal === m), T = sum(es), k = Math.round(T.kcal), mg = Math.round(G.kcal * sh);
     return `<section class="meal${es.length ? '' : ' empty'}"><header>
         <div class="wico"><svg class="ic"><use href="#i-${ic}"/></svg></div>
-        <div class="mh"><h3>${esc(n)}</h3><small><b>${k}</b>${mg ? ` / ${mg}` : ''} kcal${es.length ? ` · P ${Math.round(T.p)} · C ${Math.round(T.c)} · G ${Math.round(T.f)}` : ''}</small></div>
+        <div class="mh"><h3>${esc(n)}</h3><small><b>${k}</b>${mg ? ` / ${mg}` : ''} kcal${es.length ? `<i>·</i>P ${Math.round(T.p)} | C ${Math.round(T.c)} | G ${Math.round(T.f)}` : ''}</small></div>
         ${m === '_otras' ? '' : `<button class="madd" data-add="${m}" aria-label="Añadir a ${esc(n)}"><svg class="ic"><use href="#i-plus"/></svg></button>`}</header>
       ${!es.length && m !== '_otras' && (log[shift(day, -1)] || []).some(e => e.meal === m) ? `<button class="copy" data-copy="${m}"><svg class="ic s"><use href="#i-left"/></svg>Repetir lo de ayer</button>` : ''}
       ${es.map(e => `<button class="item" data-e="${e.id}"><span class="fic" aria-hidden="true">${foodIcon(e.food)}</span><span><b>${esc(e.food.name)}</b>
-        <small>${esc([e.food.brand, fmtUnit(e)].filter(Boolean).join(' · '))}</small></span>
-        <span>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button>`).join('')}</section>`;
+        <small>${esc(e.food.brand || ({quick:'Ingreso manual', custom:'Creado por ti', recipe:'Receta'}[e.food.src] ?? 'Genérico'))}</small></span>
+        <span class="ikc"><small>${esc(fmtUnit(e))}</small>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button>`).join('')}</section>`;
   }).join('');
 }
 const goDay = d => { day = d; renderDay() };
@@ -277,6 +277,8 @@ function setTab(t) {
   tab = t;
   for (const s of PANELS) $('#t-' + s).hidden = s !== t;
   $('#sbar').hidden = t !== 'buscar';
+  $('#apill').hidden = !['buscar', 'escanear', 'voz'].includes(t);
+  markPill();
   $('#moreMenu').hidden = true; $('#moreBtn').setAttribute('aria-expanded', false);
   if (t === 'escanear') startScan(); else stopScan();
   if (t !== 'voz') stopVoice();
@@ -286,8 +288,15 @@ function setTab(t) {
 }
 // La flecha vuelve al buscador desde un panel; desde el buscador cierra.
 $('#addBack').onclick = () => tab === 'buscar' ? $('#add').close() : setTab('buscar');
-$('#scanBtn').onclick = () => setTab('escanear');
-$('#micBtn').onclick = () => { const q = $('#q').value.trim(); setTab('voz'); if (q) $('#vText').value = q; startVoice() };
+// Barra flotante (como Fitia): Recetas · Foto IA · Buscar · Código · Voz
+function markPill() { $$('#apill [data-p]').forEach(b => b.toggleAttribute('aria-current', tab === 'buscar' ? b.dataset.p === (filt === 'rcp' ? 'rcp' : 'buscar') : b.dataset.p === tab)) }
+$('#apill').onclick = e => {
+  const p = e.target.closest('[data-p]')?.dataset.p; if (!p) return;
+  if (p === 'foto') { const m = $('#addMeal').value; $('#add').close(); openPhoto(m); return }
+  if (p === 'voz') { const q = $('#q').value.trim(); setTab('voz'); if (q) $('#vText').value = q; startVoice(); return }
+  if (p === 'rcp' || p === 'buscar') { if (tab !== 'buscar') setTab('buscar'); $('#q').value = ''; setFilt(p === 'rcp' ? 'rcp' : filt === 'rcp' ? 'rec' : filt); return }
+  setTab(p);
+};
 $('#moreBtn').onclick = e => { e.stopPropagation(); const m = $('#moreMenu'); m.hidden = !m.hidden; $('#moreBtn').setAttribute('aria-expanded', !m.hidden) };
 $('#add').addEventListener('click', e => { if (!e.target.closest('.menuwrap')) { $('#moreMenu').hidden = true; $('#moreBtn').setAttribute('aria-expanded', false) } });
 $('#moreMenu').onclick = e => {
@@ -296,19 +305,23 @@ $('#moreMenu').onclick = e => {
 };
 
 // ---------- Búsqueda ----------
+// Fila estilo Fitia: icono · nombre y marca · ración arriba y kcal abajo · + discreto para añadir al momento
 const resRow = (f, i, list) => {
   const [g, u] = defPortion(f), k = Math.round((f.per.kcal ?? 0) * g / 100);
-  const tag = f.src === 'recipe' ? '<span class="tag">receta</span>' : f.src === 'custom' ? '<span class="tag">mío</span>' : '';
+  const tag = f.src === 'recipe' ? '<i class="tag">Receta</i>' : f.src === 'custom' ? '<i class="tag">Mío</i>' : '';
+  const sub = f.brand || (f.src === 'off' ? 'Producto de marca' : f.src === 'recipe' || f.src === 'custom' ? 'Creado por ti' : 'Alimento genérico');
   return `<div class="res" data-i="${i}" data-l="${list}">
-  <button class="rmain"><span class="fic" aria-hidden="true">${foodIcon(f)}</span><span><b>${esc(f.name)}${tag}</b>
-  <small>${esc([f.brand, `${k} kcal · ${u ? '1 ' + u : fmt(g) + ' g'}`].filter(Boolean).join(' · '))}</small></span></button>
+  <button class="rmain"><span class="fic" aria-hidden="true">${foodIcon(f)}</span><span class="rtx"><b>${esc(f.name)}</b>
+  <small>${tag}${esc(sub)}</small></span><span class="rkc"><small>${u ? '1 ' + esc(u) : fmt(g) + ' g'}</small><b>${k} kcal</b></span></button>
   <button class="qadd" aria-label="Añadir ${esc(f.name)}"><svg class="ic s"><use href="#i-plus"/></svg></button></div>`;
 };
+const more = (id, n) => `<button type="button" class="vmore" data-more="${id}">Ver ${n} más<svg class="ic s"><use href="#i-down"/></svg></button>`;
+const openMore = new Set();
 let shown = [], offShown = [];
 function setFilt(f) {
   filt = f;
   $$('#chips button').forEach(b => b.setAttribute('aria-selected', b.dataset.f === f));
-  renderResults();
+  openMore.clear(); renderResults(); markPill();
 }
 $('#chips').onclick = e => { const b = e.target.closest('[data-f]'); if (b) setFilt(b.dataset.f) };
 function renderResults() {
@@ -316,12 +329,13 @@ function renderResults() {
   $('#chips').hidden = !!q; $('#offBtn').hidden = true;
   if (!q) {
     $('#offRes').innerHTML = '';
-    if (filt === 'meals') { renderPastMeals(); return }
-    shown = filt === 'fav' ? favs : filt === 'mine' ? custom.filter(f => f.src !== 'recipe') : filt === 'rcp' ? custom.filter(f => f.src === 'recipe') : recent.slice(0, 30);
-    const empty = {rec:'Aún no has registrado nada. Busca un alimento arriba.', fav:'Toca la estrella de un alimento para tenerlo aquí.',
+    if (filt === 'rec') { renderRecent(); return }
+    shown = filt === 'fav' ? favs : filt === 'mine' ? custom.filter(f => f.src !== 'recipe') : custom.filter(f => f.src === 'recipe');
+    const empty = {fav:'Toca la estrella de un alimento para tenerlo aquí.',
       mine:'Los alimentos que crees desde el menú ⋮ aparecen aquí.', rcp:'Junta ingredientes en una receta y regístrala por raciones.'}[filt];
+    const head = {fav:'Favoritos', mine:'Creados por ti', rcp:'Tus recetas'}[filt];
     $('#results').innerHTML = (filt === 'rcp' ? '<button type="button" class="ghost full newr" id="newRcp"><svg class="ic s"><use href="#i-plus"/></svg>Crear receta</button>' : '')
-      + (shown.length ? shown.map((f, i) => resRow(f, i, 'l')).join('') : `<p class="note pad">${empty}</p>`);
+      + (shown.length ? `<p class="sect">${head}</p>` + shown.map((f, i) => resRow(f, i, 'l')).join('') : `<p class="note pad">${empty}</p>`);
     return;
   }
   const words = q.split(/\s+/);
@@ -337,9 +351,22 @@ $('#q').oninput = () => {
   if ($('#q').value.trim().length >= 3) { $('#offRes').innerHTML = '<p class="note pad">Buscando también en internet…</p>'; offTimer = setTimeout(searchOFF, 700) }
 };
 $('#q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(offTimer); searchOFF() } };
+// Pestaña Recientes: alimentos (5, "Ver más") y comidas enteras (3, "Ver más"), como Fitia.
+function renderRecent() {
+  pastMeals();
+  shown = recent.slice(0, openMore.has('r') ? 30 : 5);
+  const nR = Math.min(recent.length, 30) - shown.length, pm = pastShown.slice(0, openMore.has('m') ? 20 : 3), nM = pastShown.length - pm.length;
+  $('#results').innerHTML = !recent.length && !pastShown.length ? '<p class="note pad">Aún no has registrado nada. Busca un alimento arriba.</p>'
+    : (shown.length ? '<p class="sect">Ingresado recientemente</p>' + shown.map((f, i) => resRow(f, i, 'l')).join('') + (nR > 0 ? more('r', nR) : '') : '')
+    + (pm.length ? '<p class="sect">Comidas recientes</p>' + pm.map(pmRow).join('') + (nM > 0 ? more('m', nM) : '') : '');
+}
+const pmRow = (x, i) => `<div class="res pm" data-pm="${i}">
+    <button class="rmain"><span class="fic" aria-hidden="true">${foodIcon(x.es[0].food)}</span><span class="rtx"><b>${esc(mealName(x.m))} (${esc(dayLabel(x.d))})</b>
+    <small>${esc(x.es.map(e => e.food.name).join(', '))}</small></span><span class="rkc"><small>${x.es.length} ${x.es.length === 1 ? 'alimento' : 'alimentos'}</small><b>${Math.round(sum(x.es).kcal)} kcal</b></span></button>
+    <button class="qadd" aria-label="Añadir esta comida"><svg class="ic s"><use href="#i-plus"/></svg></button></div>`;
 // Comidas ya registradas (últimos 30 días, sin repetidas) para volver a añadirlas enteras de un toque.
 let pastShown = [];
-function renderPastMeals() {
+function pastMeals() {
   const today = ymd(new Date()), seen = new Set(); pastShown = [];
   for (let i = 0; i <= 30 && pastShown.length < 20; i++) {
     const d = shift(today, -i), es = log[d] || [];
@@ -349,14 +376,10 @@ function renderPastMeals() {
       seen.add(key); pastShown.push({d, m, es:xs});
     }
   }
-  $('#results').innerHTML = pastShown.length ? pastShown.map((x, i) => `<div class="res pm" data-pm="${i}">
-    <button class="rmain"><span class="fic" aria-hidden="true">${foodIcon(x.es[0].food)}</span><span><b>${esc(mealName(x.m))} · ${dayLabel(x.d).toLowerCase()}</b>
-    <small>${Math.round(sum(x.es).kcal)} kcal · ${esc(x.es.map(e => e.food.name).join(', '))}</small></span></button>
-    <button class="qadd" aria-label="Añadir esta comida"><svg class="ic s"><use href="#i-plus"/></svg></button></div>`).join('')
-    : '<p class="note pad">Aquí saldrán tus comidas de los últimos días para repetirlas enteras.</p>';
 }
 $('#t-buscar').onclick = e => {
   if (e.target.closest('#newRcp')) { openRecipe(); return }
+  const vm = e.target.closest('[data-more]'); if (vm) { openMore.add(vm.dataset.more); renderRecent(); return }
   const pm = e.target.closest('[data-pm]');
   if (pm) {
     const x = pastShown[pm.dataset.pm], meal = $('#addMeal').value;

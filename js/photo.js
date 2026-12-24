@@ -2,7 +2,8 @@
 // La clave la pone la persona (gratis en aistudio.google.com) y se queda solo en este móvil: no va en la copia de seguridad.
 const AI_KEY = 'cc_gemini';
 // Primero el alias que siempre apunta al Flash más nuevo; si no existe o está saturado, los siguientes.
-const AI_MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
+// Alias que Google mantiene al día; Flash-Lite tiene más cupo gratis si Flash se agota
+const AI_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
 const aiKey = () => localStorage.getItem(AI_KEY) || '';
 
 const AI_SCHEMA = {type:'OBJECT', properties:{
@@ -44,6 +45,20 @@ function shrink(file, max = 1024) {
 }
 
 const imgPart = dataUrl => ({inline_data:{mime_type:'image/jpeg', data:dataUrl.split(',')[1]}});
+// Prueba la clave con una petición mínima (no gasta cupo de análisis). Devuelve null si vale.
+async function aiCheck(k) {
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=50', {headers:{'x-goog-api-key':k}, signal:AbortSignal.timeout(15000)});
+    if (r.ok) return null;
+    const msg = (await r.json().catch(() => ({}))).error?.message || 'Error ' + r.status;
+    return {code:r.status === 429 ? 'quota' : /location/i.test(msg) ? 'place' : 'key', msg};
+  } catch { return {code:'net'} }
+}
+function paintKeyErr(e) {
+  let p = $('#phKeyErr');
+  if (!p) { p = document.createElement('p'); p.id = 'phKeyErr'; p.className = 'note phdet'; $('#phSave').before(p) }
+  p.textContent = (AI_ERR[e.code] || AI_ERR.key) + (e.msg ? ' Google: ' + e.msg.slice(0, 220) : '');
+}
 const gemini = (dataUrl, hint) => geminiCall([{text:aiPrompt(hint)}, imgPart(dataUrl)], AI_SCHEMA);
 async function geminiCall(parts, schema) {
   const body = JSON.stringify({contents:[{parts}],
@@ -62,7 +77,7 @@ async function geminiCall(parts, schema) {
     }
     const msg = (await r.json().catch(() => ({}))).error?.message || '';
     if (r.status === 401 || r.status === 403 || /api key/i.test(msg)) throw {code:'key'};
-    err = {code:r.status === 429 ? 'quota' : 'fail', msg};
+    err = {code:r.status === 429 ? 'quota' : /location/i.test(msg) ? 'place' : 'fail', msg};
     if (![404, 429, 500, 503].includes(r.status)) break; // 404: modelo que ya no existe; 429/5xx: probar el siguiente
   }
   throw err;
@@ -70,14 +85,14 @@ async function geminiCall(parts, schema) {
 
 // ---------- Pantalla ----------
 let ph = null; // {img, items, dish, note, meal, hint}
-function openPhoto() {
-  ph = {img:null, items:[], meal:mealNow(), hint:''};
+function openPhoto(meal = mealNow()) {
+  ph = {img:null, items:[], meal, hint:''};
   paintPh(aiKey() ? 'pick' : 'key');
   $('#photo').showModal();
 }
 const AI_ERR = {key:'La clave no es válida o está desactivada. Revísala.', quota:'Has llegado al límite gratis de Google por ahora. Prueba en un rato.',
   net:'Sin conexión. La foto con IA necesita internet.', slow:'Google ha tardado demasiado. Prueba otra vez.',
-  blocked:'Google no ha querido analizar esta foto. Prueba con otra.', fail:'No se pudo analizar la foto. Prueba otra vez.'};
+  blocked:'Google no ha querido analizar esta foto. Prueba con otra.', place:'Google no ofrece su IA gratis en tu país desde esta cuenta.', fail:'No se pudo analizar la foto. Prueba otra vez.'};
 
 function paintPh(st, extra) {
   const B = $('#phBody');
@@ -91,10 +106,14 @@ function paintPh(st, extra) {
       <label for="phKey">Tu clave de Gemini</label><input id="phKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…" value="${esc(aiKey())}">
       <p class="note" style="margin-top:8px">Se guarda solo en este móvil. Las fotos van directamente a Google; en el plan gratis Google puede usarlas para mejorar sus modelos.</p>
       <button class="btn full" id="phSave" type="button">Guardar clave</button>`;
-    $('#phSave').onclick = () => {
-      const k = $('#phKey').value.trim();
-      if (!/^[\w-]{30,80}$/.test(k)) return toast('Esa clave no parece correcta');
-      localStorage.setItem(AI_KEY, k); toast('Clave guardada'); paintAi(); paintPh('pick');
+    $('#phSave').onclick = async () => {
+      // Google da claves "AIza…" y, desde 2026, "AQ.…" (con punto): no filtrar por formato, solo limpiar lo pegado
+      const k = $('#phKey').value.replace(/[\s"'“”]/g, '');
+      if (k.length < 20) return toast('Pega la clave completa');
+      const b = $('#phSave'); b.disabled = true; b.textContent = 'Comprobando clave…';
+      const e = await aiCheck(k); b.disabled = false; b.textContent = 'Guardar clave';
+      if (e && e.code !== 'net') return paintKeyErr(e);
+      localStorage.setItem(AI_KEY, k); toast(e ? 'Clave guardada (sin internet para comprobarla)' : 'Clave comprobada y guardada'); paintAi(); paintPh('pick');
     };
   } else if (st === 'pick') {
     B.innerHTML = `<div class="aihero"><div class="aiico"><svg class="ic"><use href="#i-camera"/></svg></div>
@@ -110,10 +129,10 @@ function paintPh(st, extra) {
     B.innerHTML = `<div class="phimg scan"><img src="${ph.img}" alt="Tu foto"><i></i></div>
       <p class="phmsg">Analizando tu comida…</p><p class="note" style="text-align:center">Suele tardar entre 5 y 15 segundos.</p>`;
   } else if (st === 'err') {
-    B.innerHTML = `${ph.img ? `<div class="phimg"><img src="${ph.img}" alt="Tu foto"></div>` : ''}<p class="phmsg">${esc(AI_ERR[extra] || AI_ERR.fail)}</p>
-      <button class="btn full" id="phRetry" type="button">${extra === 'key' ? 'Revisar la clave' : 'Intentar otra vez'}</button>
+    B.innerHTML = `${ph.img ? `<div class="phimg"><img src="${ph.img}" alt="Tu foto"></div>` : ''}<p class="phmsg">${esc(AI_ERR[extra?.code || extra] || AI_ERR.fail)}</p>${extra?.msg ? `<p class="note phdet">Google: ${esc(extra.msg.slice(0, 220))}</p>` : ''}
+      <button class="btn full" id="phRetry" type="button">${(extra?.code || extra) === 'key' ? 'Revisar la clave' : 'Intentar otra vez'}</button>
       <button class="ghost full" id="phNew" type="button">Hacer otra foto</button>`;
-    $('#phRetry').onclick = () => extra === 'key' ? paintPh('key') : analyze();
+    $('#phRetry').onclick = () => (extra?.code || extra) === 'key' ? paintPh('key') : analyze();
     $('#phNew').onclick = () => paintPh('pick');
   } else paintResult();
 }
@@ -133,7 +152,7 @@ async function analyze() {
     ph.items = aiItems(j); ph.dish = String(j.dish || '').slice(0, 80); ph.note = String(j.note || '').slice(0, 300);
     if (!$('#photo').open) return; // la persona cerró mientras tanto
     paintPh('res');
-  } catch (e) { if ($('#photo').open) paintPh('err', e?.code) }
+  } catch (e) { if ($('#photo').open) paintPh('err', e?.code ? e : 'fail') }
 }
 
 const phVal = (x, k) => x.v[k] * x.g / (x.g0 || 1);
@@ -265,7 +284,7 @@ $('#lblGo').onclick = async () => {
     lblFill(r);
   } catch (err) {
     $('#lblMsg').textContent = err.code === 'unread' ? `No se lee bien la tabla${err.msg ? ': ' + err.msg : ''}. Haz otra foto más cerca, recta y sin reflejos.`
-      : (AI_ERR[err.code] || AI_ERR.fail).replace('la foto', 'la etiqueta');
+      : (AI_ERR[err.code] || AI_ERR.fail).replace('la foto', 'la etiqueta') + (err.msg ? ' Google: ' + err.msg.slice(0, 200) : '');
   }
   lblBusy = false; $('#lblGo').textContent = 'Leer otra vez'; lblSlots().forEach(b => b.classList.remove('scan')); lblPaint();
 };
