@@ -25,6 +25,15 @@
   const icons = {'Pringles':'🍟', 'Huevo cocido':'🥚', 'Arroz blanco cocido':'🍚', 'Papaya':'🥭', 'Papa cocida':'🥔', 'Panceta':'🥓',
     'Judías verdes cocidas':'🥦', 'Nam pla fish sauce':'🥫', 'Cosa rara':'🍽️'};
   pass &= ok(Object.entries(icons).every(([n, e]) => foodIcon({name:n}) === e), 'iconos de alimentos');
+  // Progreso: nota del día, % de grasa (Marina EE. UU.) y gasto real.
+  const G0 = {p:150, fib:30, sug:50, sat:20};
+  pass &= ok(dayScore({kcal:2000, p:150, fib:30, sug:40, sat:15}, G0, 2000, 2500, 2500) === 100, 'nota perfecta');
+  pass &= ok(dayScore({kcal:3000, p:0, fib:0, sug:100, sat:40}, G0, 2000, 0, 2500) === 0, 'nota cero');
+  pass &= ok(Math.abs(navyBF('m', 178, 85, 38) - 16.4) < .1 && navyBF('f', 165, 75, 32) === null, 'grasa Marina');
+  pass &= ok(adaptTDEE(2000, -1, 14) === 2550 && burnKcal(8, 75, 30) === 300, 'gasto real y MET');
+  // Foto con IA: la respuesta se limpia (gramos negativos fuera, kcal imposibles recortadas).
+  const ai = aiItems({items:[{name:'Arroz', grams:200, kcal:9999, protein:5, carbs:56, fat:1}, {name:'x', grams:-5, kcal:10}]});
+  pass &= ok(ai.length === 1 && ai[0].v.kcal === 1900 && ai[0].g === 200 && aiItems({}).length === 0, 'limpieza IA');
   console.log(pass ? 'SELFTEST OK' : 'SELFTEST FALLA', r, r2);
   window.selftest = !!pass;
 })();

@@ -21,8 +21,8 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=13">
-<link rel="stylesheet" href="css/splash.css?v=13">
+<link rel="stylesheet" href="css/app.css?v=14">
+<link rel="stylesheet" href="css/splash.css?v=14">
 </head>
 <body>
 <!-- Pantalla de apertura: sigue a la de Android (mismo rojo y logo). Ajustes en css/splash.css; ?splash = modo prueba. -->
@@ -38,7 +38,7 @@
   </div>
   <small class="sp-by">por Elian Alejandro Montalvo Moreno</small>
 </div>
-<script src="js/splash.js?v=13"></script>
+<script src="js/splash.js?v=14"></script>
 
 <!-- Iconos (trazos propios, estilo línea) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -101,6 +101,7 @@
       </div>
       <div class="side"><b class="num" id="kGoal">0</b><small>Objetivo</small></div>
     </div>
+    <div class="kpills" id="kPills"></div>
     <div class="mrow" id="macs"></div>
   </section>
 
@@ -111,6 +112,15 @@
     <div><h3>Agua</h3><span class="mut"><b id="wNow">0</b> / <span id="wGoal">0</span> ml</span><div class="glasses" id="glasses"></div></div>
     <button class="rbtn" id="wMinus" aria-label="Quitar un vaso"><svg class="ic"><use href="#i-minus"/></svg></button>
     <button class="rbtn pri" id="wPlus" aria-label="Añadir un vaso de 250 ml"><svg class="ic"><use href="#i-plus"/></svg></button>
+  </section>
+
+  <section class="card exc" id="exCard" aria-label="Ejercicio">
+    <div class="water">
+      <div class="wico"><svg class="ic"><use href="#i-bolt"/></svg></div>
+      <div><h3>Ejercicio</h3><span class="mut" id="exSub"></span></div>
+      <button class="rbtn pri" id="exAdd" aria-label="Añadir ejercicio"><svg class="ic"><use href="#i-plus"/></svg></button>
+    </div>
+    <div id="exList"></div>
   </section>
 
   <details class="card nut" id="micBox">
@@ -128,8 +138,7 @@
 
 <main id="v-prog" class="wrap" hidden>
   <h1 class="ptitle">Progreso</h1>
-  <div class="card soon"><svg class="ic"><use href="#i-chart"/></svg><h2>Tu progreso</h2>
-    <p class="mut">Aquí verás tu peso, medidas, % de grasa, fotos y gráficas de calorías y macros. Llega en una próxima versión.</p></div>
+  <div id="progBody"></div>
 </main>
 
 <main id="v-perfil" class="wrap" hidden>
@@ -178,6 +187,15 @@
   </section>
 
   <section class="card">
+    <h2>Foto de comida con IA</h2>
+    <p class="note" id="aiStat"></p>
+    <div class="row" style="margin-top:12px">
+      <button class="ghost" id="aiKeyBtn" type="button" style="background:var(--bg)">Activar</button>
+      <button class="ghost danger" id="aiDel" type="button" style="background:var(--bg)" hidden>Borrar clave</button>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>Copia de seguridad</h2>
     <p class="note">Tus datos se guardan solo en este móvil. Si borras los datos del navegador o cambias de móvil, se pierden. Haz una copia de vez en cuando.</p>
     <div class="row" style="margin-top:12px">
@@ -208,10 +226,13 @@
   <div class="grab"></div>
   <div class="head"><h2>Registrar</h2><button class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="tiles">
+    <button class="tile hero" data-act="foto"><svg class="ic l"><use href="#i-camera"/></svg><b>Foto de tu comida</b><small>La IA reconoce el plato y calcula las calorías</small></button>
     <button class="tile" data-act="escanear"><svg class="ic l"><use href="#i-scan"/></svg><b>Escanear código</b></button>
     <button class="tile" data-act="buscar"><svg class="ic l"><use href="#i-search"/></svg><b>Buscar alimento</b></button>
     <button class="tile" data-act="voz"><svg class="ic l"><use href="#i-mic"/></svg><b>Voz o texto</b></button>
     <button class="tile" data-act="agua"><svg class="ic l"><use href="#i-drop"/></svg><b>Vaso de agua</b></button>
+    <button class="tile" data-act="ejercicio"><svg class="ic l"><use href="#i-bolt"/></svg><b>Ejercicio</b></button>
+    <button class="tile" data-act="peso"><svg class="ic l"><use href="#i-chart"/></svg><b>Peso</b></button>
   </div>
 </div></dialog>
 
@@ -379,18 +400,33 @@
   </div>
 </form></dialog>
 
+<dialog id="photo"><div class="sheet">
+  <div class="head"><button type="button" class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-left"/></svg></button><h2>Foto de tu comida</h2></div>
+  <div class="body" id="phBody"></div>
+</div></dialog>
+<input type="file" id="phCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="phGal" accept="image/*" hidden>
+
+<dialog id="gen" class="bs"><form id="gf" class="sheet" novalidate>
+  <div class="grab"></div>
+  <div class="head"><h2 id="gTitle"></h2><button type="button" class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="body" id="gBody"></div>
+</form></dialog>
+
 <div id="toast" role="status" hidden></div>
 
 <script>
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=13"></script>
-<script src="js/ui.js?v=13"></script>
-<script src="js/nutrition.js?v=13"></script>
-<script src="js/store.js?v=13"></script>
-<script src="js/app.js?v=13"></script>
-<script src="js/recipe.js?v=13"></script>
-<script src="js/onboarding.js?v=13"></script>
+<script src="foods.js?v=14"></script>
+<script src="js/ui.js?v=14"></script>
+<script src="js/nutrition.js?v=14"></script>
+<script src="js/store.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
+<script src="js/progress.js?v=14"></script>
+<script src="js/photo.js?v=14"></script>
+<script src="js/recipe.js?v=14"></script>
+<script src="js/onboarding.js?v=14"></script>
 </body>
 </html>

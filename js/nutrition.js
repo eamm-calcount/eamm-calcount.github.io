@@ -71,6 +71,32 @@ function calcGoals(p) {
     fib:Math.round(kcal/1000*14), sug:Math.round(kcal*0.1/4), sat:Math.round(kcal*0.1/9),
     na:2300, k:m?3400:2600, ca:(m ? age > 70 : old) ? 1200 : 1000, fe:m || old ? 8 : 18, mg:m ? (age > 30 ? 420 : 400) : (age > 30 ? 320 : 310), vc:m?90:75};
 }
+// Nota del día 0–100: kcal 40 (llena a ±5 %, cero a ±30 %), proteína 25, agua 15, fibra 10, azúcar y saturadas 5 + 5 (llenas bajo el máximo, cero al doble).
+function dayScore(t, G, kcalGoal, ml, mlGoal) {
+  const r = Math.abs(t.kcal - kcalGoal) / (kcalGoal || 1), part = (v, g) => g ? Math.min(1, v / g) : 0;
+  const lim = (v, g) => g ? Math.max(0, Math.min(1, 2 - v / g)) : 1;
+  return Math.round(40 * Math.max(0, 1 - Math.max(0, r - .05) / .25) + 25 * part(t.p, G.p) + 15 * part(ml, mlGoal)
+    + 10 * part(t.fib, G.fib) + 5 * lim(t.sug, G.sug) + 5 * lim(t.sat, G.sat));
+}
+// % de grasa con la fórmula de la Marina de EE. UU. (cm). La mujer necesita la cadera.
+function navyBF(sex, h, waist, neck, hip) {
+  if (!h || !waist || !neck) return null;
+  const v = sex === 'f' ? (hip ? 495 / (1.29579 - .35004 * Math.log10(waist + hip - neck) + .221 * Math.log10(h)) - 450 : null)
+    : waist > neck ? 495 / (1.0324 - .19077 * Math.log10(waist - neck) + .15456 * Math.log10(h)) - 450 : null;
+  return v && v > 2 && v < 65 ? v : null;
+}
+// Gasto real: lo comido menos lo que explica el cambio de peso (7700 kcal por kg).
+const adaptTDEE = (avgKcal, dKg, days) => avgKcal - dKg * 7700 / days;
+// Actividades con su MET (Compendium of Physical Activities 2024, valores redondeados).
+const EXER = [['Caminar', 3.5, '🚶'], ['Caminar rápido', 4.3, '🚶'], ['Correr suave (8 km/h)', 8.3, '🏃'], ['Correr (10 km/h)', 9.8, '🏃'],
+  ['Correr rápido (12 km/h)', 11.5, '🏃'], ['Bicicleta tranquila', 4, '🚴'], ['Bicicleta intensa', 8, '🚴'], ['Bici estática', 6.8, '🚴'],
+  ['Pesas / gimnasio', 5, '🏋️'], ['Pesas intenso', 6, '🏋️'], ['HIIT / circuito', 8, '⚡'], ['Natación', 6, '🏊'], ['Fútbol', 7, '⚽'],
+  ['Baloncesto', 6.5, '🏀'], ['Pádel / tenis', 7, '🎾'], ['Yoga / estiramientos', 2.5, '🧘'], ['Pilates', 3, '🧘'], ['Bailar', 5, '💃'],
+  ['Senderismo', 6, '🥾'], ['Elíptica', 5, '🏃'], ['Remo', 7, '🚣'], ['Boxeo / artes marciales', 7.8, '🥊'], ['Saltar a la comba', 11, '🪢'],
+  ['Subir escaleras', 8, '🪜'], ['Tareas de casa', 3, '🧹']];
+// Ejercicio: kcal = MET × kg × horas (Compendium of Physical Activities).
+const burnKcal = (met, kg, min) => Math.round(met * kg * min / 60);
+
 // Fecha estimada para llegar al peso deseado.
 function goalDate(p) {
   if (p.goal === 'mantener' || !p.rate || !p.target || p.target === p.w) return null;
