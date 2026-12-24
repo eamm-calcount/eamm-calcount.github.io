@@ -351,18 +351,3 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 .kv b{font-weight:600;text-align:right}
 
 /* ---------- Pantalla de apertura ---------- */
-#splash{position:fixed;inset:0;z-index:999;background:#e3262d;display:grid;place-content:center;justify-items:center;gap:18px;
- animation:spout .45s ease-in 1.55s forwards}
-.splogo{position:relative;width:184px;height:184px;animation:sppop .6s cubic-bezier(.3,1.5,.5,1) both}
-.splogo img{position:absolute;inset:22px;width:140px;height:140px;border-radius:50%}
-.splogo svg{position:absolute;inset:0;transform:rotate(-90deg)}
-.splogo circle{fill:none;stroke-width:5}
-.spbg{stroke:#ffffff38}
-.spfg{stroke:#fff;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:spring 1s cubic-bezier(.6,0,.3,1) .3s forwards}
-.spname{color:#fff;font:800 34px/1 Outfit,system-ui,sans-serif;letter-spacing:-.03em;animation:sprise .5s ease-out .75s both}
-.spby{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#ffffffb3;font:500 12px Outfit,system-ui,sans-serif;animation:sprise .5s ease-out 1s both}
-@keyframes sppop{from{transform:scale(.55);opacity:0}}
-@keyframes spring{to{stroke-dashoffset:0}}
-@keyframes sprise{from{transform:translateY(12px);opacity:0}}
-@keyframes spout{to{opacity:0;transform:scale(1.08);visibility:hidden}}
-@media (prefers-reduced-motion:reduce){#splash{animation:spout .3s ease-in forwards!important}}
