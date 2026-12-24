@@ -44,6 +44,11 @@
 .sp-word{position:absolute;left:50%;width:max-content;top:calc(50% + var(--sp-fig-h) * .1935);translate:-50% -50%;margin:0;
   font:var(--sp-word-weight) var(--sp-word-size)/1 var(--sp-font);letter-spacing:-.025em;white-space:nowrap;
   -webkit-text-stroke:var(--sp-stroke) var(--sp-red);paint-order:stroke fill}
+/* Copia de la palabra en rojo, recortada con la silueta: dentro del torso las letras salen rojas y el torso se sigue viendo entero */
+.sp-knock{position:absolute;inset:0;
+  -webkit-mask:url(../img/splash-body.png) center/var(--sp-fig-w) var(--sp-fig-h) no-repeat;
+  mask:url(../img/splash-body.png) center/var(--sp-fig-w) var(--sp-fig-h) no-repeat}
+.sp-knock .sp-word{color:var(--sp-red);-webkit-text-stroke-color:#fff} /* contorno blanco: tapa el rojo de debajo y las letras quedan finas */
 .sp-c0{opacity:0;animation:sp-show .16s linear calc(var(--t-move) + var(--t-move-d) - .16s) forwards}
 /* El resto sale desde detrás de la C: el borde izquierdo del recorte sigue a la C (--sp-rf lo calcula js/splash.js) */
 .sp-rest{display:inline-block;animation:sp-unfold var(--t-move-d) var(--sp-ease-move) var(--t-move) both}
