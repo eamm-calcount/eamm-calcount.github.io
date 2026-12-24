@@ -476,3 +476,52 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px;font-weigh
 .phfix summary{cursor:pointer;color:var(--acc-ink);font-weight:600;font-size:14px;padding:6px 0}
 .phfix input{margin-top:8px}
 .btn:disabled{opacity:.45}
+/* ---------- Plan ---------- */
+.pweek{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0 0 12px}
+.pweek button{display:grid;justify-items:center;gap:3px;padding:8px 0 7px;border-radius:16px;background:var(--cardbg);box-shadow:inset 0 0 0 1px var(--edge);transition:background .15s}
+.pweek small{font-size:11px;color:var(--mut);text-transform:capitalize}
+.pweek b{font-size:17px;font-weight:700}
+.pweek i{width:6px;height:6px;border-radius:50%}
+.pweek i.on{background:var(--mut)}.pweek i.ok{background:var(--acc)}
+.pweek button[aria-selected=true]{background:var(--ink);box-shadow:none;color:var(--sheet)}
+.pweek button[aria-selected=true] small{color:var(--sheet);opacity:.75}
+.ptot .ch{align-items:flex-start}
+.ptot .ch small{font-size:13px}
+.pk{display:flex;align-items:baseline;gap:4px;margin:0 0 4px}
+.pk b{font-size:30px;font-weight:800}
+.pk span{color:var(--mut);font-size:14px}
+.ptot>.track{height:8px;border-radius:4px}
+.ptot>.track i{background:var(--acc)}
+.ghost.sm{height:38px;border-radius:19px;padding:0 14px;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.pmeal .pmn{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.pdish{display:flex;align-items:center;gap:4px;text-align:left;font-size:16px;font-weight:700;padding:1px 0 2px;color:var(--ink)}
+.pdish .ic{flex:none;opacity:.55}
+.pswap{width:40px;height:40px;background:var(--field);color:var(--acc-ink);transition:transform .3s}
+.pswap:active{transform:rotate(180deg)}
+.pswap .ic{width:19px;height:19px}
+.pmeal .item:disabled{color:inherit}
+.pdone{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;border-top:1px solid var(--line);font-weight:600;font-size:15px;color:var(--acc-ink)}
+.pdone:active{background:var(--field)}
+.pmeal.done .pdone{color:var(--mut)}
+.pmeal.done .item{opacity:.7}
+.pacts{display:grid;gap:10px;margin:6px 0 16px}
+.pacts .btn:disabled{opacity:.45}
+.pempty{text-align:center;padding:26px 18px 20px}
+.pe-ic{font-size:46px;margin-bottom:8px}
+.pempty p{margin:6px 0 4px}
+.pempty .full+.full{margin-top:10px}
+.plist{display:grid;gap:6px}
+.popt{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--field);cursor:pointer}
+.popt input{accent-color:var(--acc);width:20px;height:20px;flex:none;margin:0}
+.popt .fic{width:36px;height:36px;font-size:19px;background:var(--cardbg)}
+.popt>span:last-child{display:grid;min-width:0}
+.popt b{font-weight:600}
+.popt small{font-size:12px;color:var(--mut)}
+.popt .pin{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.popt:has(input:checked){box-shadow:inset 0 0 0 2px var(--acc)}
+.shc{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:18px 0 4px}
+.shop{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.shop input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin:0}
+.shop span{display:grid}
+.shop small{font-size:12px;color:var(--mut)}
+.shop.got b{text-decoration:line-through;color:var(--mut)}

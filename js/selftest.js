@@ -34,6 +34,13 @@
   // Foto con IA: la respuesta se limpia (gramos negativos fuera, kcal imposibles recortadas).
   const ai = aiItems({items:[{name:'Arroz', grams:200, kcal:9999, protein:5, carbs:56, fat:1}, {name:'x', grams:-5, kcal:10}]});
   pass &= ok(ai.length === 1 && ai[0].v.kcal === 1900 && ai[0].g === 200 && aiItems({}).length === 0, 'limpieza IA');
+  // Plan: todos los platos existen en la base y el ajuste cuadra las kcal (±8 %) y acerca la proteína.
+  const miss = DISHES.flatMap(d => d[2].filter(([f]) => !byName.has(f)).map(([f]) => f));
+  pass &= ok(!miss.length, 'platos con alimentos de la base ' + miss.join(', '));
+  const fd = fitDish(dishPool('com').find(d => d.n === 'Pollo con arroz y brócoli'), {kcal:700, p:50, c:75, f:20}), ft = sum(fd.items);
+  pass &= ok(Math.abs(ft.kcal - 700) < 56 && Math.abs(ft.p - 50) < 10, 'ajuste del plato ' + Math.round(ft.kcal) + ' kcal ' + Math.round(ft.p) + ' g');
+  pass &= ok(roundG(byName.get('Huevo entero'), 130).g === 150 && roundG(byName.get('Aceite de oliva'), 12).g === 10, 'redondeo de gramos');
+  pass &= ok(catOf(byName.get('Manzana')) === 'Fruta' && catOf(byName.get('Salmón cocinado')) === 'Carne y pescado', 'secciones de la compra');
   console.log(pass ? 'SELFTEST OK' : 'SELFTEST FALLA', r, r2);
   window.selftest = !!pass;
 })();

@@ -1,8 +1,8 @@
 // Pantallas y arranque. Los datos se cargan con Store.init() (js/store.js) antes de pintar.
-let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {};
+let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {}, plan = {};
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
 const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.2';
+const APP_VER = '2.3';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -171,7 +171,7 @@ function view(v) {
   $$('nav.tabs button[data-v]').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   for (const x of VIEWS) $('#v-' + x).hidden = x !== v;
   $('#top').hidden = v !== 'hoy';
-  if (v === 'perfil') renderProfile(); else if (v === 'hoy') renderDay(); else if (v === 'prog') renderProgress();
+  if (v === 'perfil') renderProfile(); else if (v === 'hoy') renderDay(); else if (v === 'prog') renderProgress(); else if (v === 'plan') renderPlan();
   scrollTo(0, 0);
 }
 $$('nav.tabs button[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
@@ -650,7 +650,7 @@ function openForm(title, html, onOk) {
 
 // ---------- Copia de seguridad ----------
 $('#expBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify({app:'calcount', v:3, profile, log, custom, recent, water, favs, weights, meas, exer})], {type:'application/json'});
+  const blob = new Blob([JSON.stringify({app:'calcount', v:3, profile, log, custom, recent, water, favs, weights, meas, exer, plan})], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `calcount-copia-${ymd(new Date())}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -665,6 +665,7 @@ $('#impFile').onchange = async e => {
     profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {}; favs = d.favs || []; weights = d.weights || {}; meas = d.meas || {}; exer = d.exer || {};
     save('profile', profile); save('log', log); save('custom', custom); save('recent', recent); save('water', water); save('favs', favs);
     save('weights', weights); save('meas', meas); save('exer', exer);
+    plan = d.plan || {}; save('plan', plan);
     setMeals(profile); toast('Copia restaurada'); renderProfile(); if (!profile?.meals) openOnboarding();
   } catch { toast('Ese archivo no es una copia válida') }
 };
@@ -674,6 +675,7 @@ Store.init().then(d => {
   profile = d.profile ?? null; log = d.log || {}; custom = d.custom || []; recent = d.recent || []; water = d.water || {}; favs = d.favs || [];
   weights = d.weights || {}; meas = d.meas || {}; exer = d.exer || {};
   if (profile?.w && !Object.keys(weights).length) weights[ymd(new Date())] = profile.w; // punto de partida de la gráfica (no se guarda hasta el primer registro)
+  plan = d.plan || {};
   ready = true;
   setMeals(profile); paintTheme(); paintInstall();
   view(profile ? 'hoy' : 'perfil');

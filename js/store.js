@@ -2,7 +2,7 @@
 // La primera vez copia los datos antiguos de localStorage (claves mn_*), sin borrarlos.
 // shortcut: cada guardado se copia también en localStorage para poder volver a la versión anterior sin perder nada; quitarlo cuando los datos pasen de ~4 MB o lleguen las fotos.
 const Store = (() => {
-  const OLD = ['profile', 'log', 'custom', 'recent', 'water', 'favs', 'weights', 'meas', 'exer'];
+  const OLD = ['profile', 'log', 'custom', 'recent', 'water', 'favs', 'weights', 'meas', 'exer', 'plan'];
   const lsGet = k => { try { return JSON.parse(localStorage.getItem('mn_' + k)) } catch { return null } };
   const lsSet = (k, v) => { try { localStorage.setItem('mn_' + k, JSON.stringify(v)) } catch {} };
   let db = null;

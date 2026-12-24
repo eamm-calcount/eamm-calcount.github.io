@@ -31,7 +31,9 @@ function sum(entries) {
   return t;
 }
 const fmt = v => v == null ? '–' : (Math.abs(v) < 10 && Math.round(v*10) % 10 ? v.toFixed(1) : String(Math.round(v)));
-const fmtUnit = e => { if (e.food.src === 'quick') return 'Ingreso manual'; const u = e.unit && e.food.units.find(x => x[0] === e.unit); return u ? `${fmt(e.g / u[1])} ${u[0]} (${fmt(e.g)} g)` : `${fmt(e.g)} g` };
+const fmtUnit = e => { if (e.food.src === 'quick') return 'Ingreso manual'; const u = e.unit && e.food.units.find(x => x[0] === e.unit); return u ? `${fmt(e.g / u[1])} ${Math.abs(e.g / u[1] - 1) < .05 ? u[0] : plural(u[0])} (${fmt(e.g)} g)` : `${fmt(e.g)} g` };
+// Plural de las medidas: huevo → huevos, unidad → unidades, ración → raciones.
+const plural = w => /s$/.test(w) || /\s/.test(w) ? w : /[aeiouáéó]$/.test(w) ? w + 's' : w.replace(/ón$/, 'on') + 'es';
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 // ---------- Objetivos ----------
