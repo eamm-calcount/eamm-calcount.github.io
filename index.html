@@ -21,8 +21,8 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=15">
-<link rel="stylesheet" href="css/splash.css?v=15">
+<link rel="stylesheet" href="css/app.css?v=16">
+<link rel="stylesheet" href="css/splash.css?v=16">
 </head>
 <body>
 <!-- Pantalla de apertura: sigue a la de Android (mismo rojo y logo). Ajustes en css/splash.css; ?splash = modo prueba. -->
@@ -38,7 +38,7 @@
   </div>
   <small class="sp-by">por Elian Alejandro Montalvo Moreno</small>
 </div>
-<script src="js/splash.js?v=15"></script>
+<script src="js/splash.js?v=16"></script>
 
 <!-- Iconos (trazos propios, estilo línea) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -202,6 +202,7 @@
       <button class="ghost" id="expBtn" type="button" style="background:var(--bg)">Guardar copia</button>
       <button class="ghost" id="impBtn" type="button" style="background:var(--bg)">Restaurar copia</button>
     </div>
+    <button class="ghost" id="csvBtn" type="button" style="background:var(--bg);width:100%;margin-top:8px">Exportar diario (Excel / CSV)</button>
     <input type="file" id="impFile" accept="application/json,.json" hidden>
   </section>
 
@@ -421,15 +422,15 @@
 // Si algo falla al arrancar, avisar en pantalla en vez de quedarse congelada.
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
-<script src="foods.js?v=15"></script>
-<script src="js/ui.js?v=15"></script>
-<script src="js/nutrition.js?v=15"></script>
-<script src="js/store.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
-<script src="js/progress.js?v=15"></script>
-<script src="js/photo.js?v=15"></script>
-<script src="js/plan.js?v=15"></script>
-<script src="js/recipe.js?v=15"></script>
-<script src="js/onboarding.js?v=15"></script>
+<script src="foods.js?v=16"></script>
+<script src="js/ui.js?v=16"></script>
+<script src="js/nutrition.js?v=16"></script>
+<script src="js/store.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
+<script src="js/progress.js?v=16"></script>
+<script src="js/photo.js?v=16"></script>
+<script src="js/plan.js?v=16"></script>
+<script src="js/recipe.js?v=16"></script>
+<script src="js/onboarding.js?v=16"></script>
 </body>
 </html>

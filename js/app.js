@@ -2,7 +2,7 @@
 let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {}, plan = {};
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
 const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.3';
+const APP_VER = '2.4';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -680,6 +680,23 @@ $('#expBtn').onclick = () => {
   const blob = new Blob([JSON.stringify({app:'calcount', v:3, profile, log, custom, recent, water, favs, weights, meas, exer, plan})], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `calcount-copia-${ymd(new Date())}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+// Diario en CSV para Excel en español: separador ";", coma decimal y BOM para los acentos.
+function diaryCSV() {
+  const q = v => /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  const n = (v, d = 1) => v == null ? '' : (+v.toFixed(d)).toString().replace('.', ',');
+  const rows = [['Fecha','Comida','Alimento','Cantidad','Gramos','kcal','Proteína (g)','Carbohidratos (g)','Grasa (g)','Fibra (g)','Azúcar (g)','Sodio (mg)']];
+  for (const d of Object.keys(log).sort()) for (const e of log[d]) {
+    const t = nut(e.food, e.g);
+    rows.push([d, mealName(e.meal), e.food.name, fmtUnit(e), n(e.g, 0), n(t.kcal, 0), n(t.p), n(t.c), n(t.f), n(t.fib), n(t.sug), n(t.na, 0)]);
+  }
+  return '\ufeff' + rows.map(r => r.map(v => q(String(v))).join(';')).join('\r\n');
+}
+$('#csvBtn').onclick = () => {
+  if (!Object.values(log).some(a => a.length)) return toast('Aún no hay comidas en el diario');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([diaryCSV()], {type:'text/csv;charset=utf-8'})); a.download = `calcount-diario-${ymd(new Date())}.csv`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 $('#impBtn').onclick = () => $('#impFile').click();
