@@ -69,8 +69,8 @@ function renderDay() {
     const es = items.filter(e => m === '_otras' ? !ids.has(e.meal) : e.meal === m), T = sum(es), k = Math.round(T.kcal), mg = Math.round(G.kcal * sh);
     return `<section class="meal${es.length ? '' : ' empty'}"><header>
         <div class="wico"><svg class="ic"><use href="#i-${ic}"/></svg></div>
-        <div class="mh"><h3>${n}</h3><small><b>${k}</b>${mg ? ` / ${mg}` : ''} kcal${es.length ? ` · P ${Math.round(T.p)} · C ${Math.round(T.c)} · G ${Math.round(T.f)}` : ''}</small></div>
-        ${m === '_otras' ? '' : `<button class="madd" data-add="${m}" aria-label="Añadir a ${n}"><svg class="ic"><use href="#i-plus"/></svg></button>`}</header>
+        <div class="mh"><h3>${esc(n)}</h3><small><b>${k}</b>${mg ? ` / ${mg}` : ''} kcal${es.length ? ` · P ${Math.round(T.p)} · C ${Math.round(T.c)} · G ${Math.round(T.f)}` : ''}</small></div>
+        ${m === '_otras' ? '' : `<button class="madd" data-add="${m}" aria-label="Añadir a ${esc(n)}"><svg class="ic"><use href="#i-plus"/></svg></button>`}</header>
       ${es.map(e => `<button class="item" data-e="${e.id}"><span class="fic" aria-hidden="true">${foodIcon(e.food)}</span><span><b>${esc(e.food.name)}</b>
         <small>${esc([e.food.brand, fmtUnit(e)].filter(Boolean).join(' · '))}</small></span>
         <span>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button>`).join('')}</section>`;
@@ -182,7 +182,7 @@ $('#themeSeg').onclick = e => { const b = e.target.closest('[data-th]'); if (b) 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
 
 // ---------- Diálogos ----------
-const mealOpts = sel => MEALS.map(([m, n]) => `<option value="${m}"${m === sel ? ' selected' : ''}>${n}</option>`).join('');
+const mealOpts = sel => MEALS.map(([m, n]) => `<option value="${m}"${m === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
 const mealName = m => (MEALS.find(x => x[0] === m) || [, 'Comida'])[1];
 $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $$('dialog.bs').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close() }));

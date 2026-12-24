@@ -2,7 +2,7 @@
 // La primera vez copia los datos antiguos de localStorage (claves mn_*), sin borrarlos.
 // shortcut: cada guardado se copia también en localStorage para poder volver a la versión anterior sin perder nada; quitarlo cuando los datos pasen de ~4 MB o lleguen las fotos.
 const Store = (() => {
-  const OLD = ['profile', 'log', 'custom', 'recent'];
+  const OLD = ['profile', 'log', 'custom', 'recent', 'water', 'favs'];
   const lsGet = k => { try { return JSON.parse(localStorage.getItem('mn_' + k)) } catch { return null } };
   const lsSet = (k, v) => { try { localStorage.setItem('mn_' + k, JSON.stringify(v)) } catch {} };
   let db = null;
@@ -27,10 +27,12 @@ const Store = (() => {
       return Object.fromEntries(OLD.map(k => [k, lsGet(k)]));
     }
     const data = {};
-    await tx('readonly', s => {
-      const c = s.openCursor();
-      c.onsuccess = () => { const x = c.result; if (x) { data[x.key] = x.value; x.continue() } };
-    });
+    try {
+      await tx('readonly', s => {
+        const c = s.openCursor();
+        c.onsuccess = () => { const x = c.result; if (x) { data[x.key] = x.value; x.continue() } };
+      });
+    } catch { db = null; return Object.fromEntries(OLD.map(k => [k, lsGet(k)])) } // IndexedDB roto: arranca con la copia de localStorage
     if (!data._migrated) {
       for (const k of OLD) { const v = lsGet(k); if (v != null) data[k] = v }
       data._migrated = new Date().toISOString();
