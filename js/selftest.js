@@ -46,6 +46,17 @@
   const lc = j => { const r = lblClean(j), w = lblCheck(r); return [r.v.kcal, w.join()] };
   pass &= ok(lc({kcal:1590, protein:13, carbs:60, fat:9})[0] === 380 && lc({kcal:380, protein:13, carbs:60, fat:9})[1] === ''
     && lc({kcal:200, protein:13, carbs:60, fat:9})[1] === 'kcal' && lc({kcal:5000})[0] === 950, 'cuadre kcal/macros de la etiqueta');
+  // Buscador: tabla Ciqual, plurales, género y sinónimos (papas → patata).
+  const top = q => rankFoods(q, [[allFoods, 0]])[0]?.name || '';
+  pass &= ok(ciq.length > 1500, 'tabla Ciqual cargada');
+  pass &= ok(top('papas cocidas').startsWith('Patata cocida'), 'papas cocidas: ' + top('papas cocidas'));
+  pass &= ok(/solomillo de pollo/i.test(top('solomillo de pollo')), 'solomillo de pollo: ' + top('solomillo de pollo'));
+  pass &= ok(/semicurado/i.test(top('queso semicurado')), 'queso semicurado: ' + top('queso semicurado'));
+  pass &= ok(rankFoods('xyzzy', [[allFoods, 0]]).length === 0, 'sin resultados basura');
+  // Open Food Facts: kJ en el campo de kcal y kcal que no cuadran.
+  const of = n => fromOFF({code:1, product_name:'x', nutriments:n});
+  const o1 = of({'energy-kcal_100g':1674, energy_100g:1674, proteins_100g:10, carbohydrates_100g:60, fat_100g:15}), o2 = of({'energy-kcal_100g':100, proteins_100g:10, carbohydrates_100g:60, fat_100g:15});
+  pass &= ok(Math.round(o1.per.kcal) === 400 && o1.warn && o2.warn.includes('no cuadran') && !of({'energy-kcal_100g':400, proteins_100g:10, carbohydrates_100g:60, fat_100g:15}).warn, 'energía de Open Food Facts');
   console.log(pass ? 'SELFTEST OK' : 'SELFTEST FALLA', r, r2);
   window.selftest = !!pass;
 })();

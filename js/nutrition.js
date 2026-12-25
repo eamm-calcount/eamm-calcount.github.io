@@ -24,6 +24,10 @@ const KEYS = ['kcal','p','c','f',...MIC.map(m => m[0])];
 // ---------- Alimentos ----------
 const base = BASE.map((r, i) => ({id:'b'+i, name:r[0], src:'base',
   per:Object.fromEntries(KEYS.map((k, j) => [k, r[j+1]])), units:r[14] ? [[r[14], r[15]]] : []}));
+// Tabla oficial CIQUAL (ANSES) traducida: aparte de base, porque el plan usa los índices de BASE.
+const ciq = (window.CIQ || []).map(r => ({id:'c'+r[0], name:r[1], src:'ciq',
+  per:Object.fromEntries(KEYS.map((k, j) => [k, r[j+2]])), units:[]}));
+const allFoods = [...base, ...ciq];
 const nut = (food, g) => Object.fromEntries(KEYS.map(k => [k, food.per[k] == null ? null : food.per[k] * g / 100]));
 function sum(entries) {
   const t = Object.fromEntries(KEYS.map(k => [k, 0]));
@@ -112,17 +116,37 @@ function fromOFF(p) {
   const n = p.nutriments || {};
   const g = k => { const v = parseFloat(n[k + '_100g']); return isFinite(v) ? v : null };
   const mgr = k => { const v = g(k); return v == null ? null : v * 1000 }; // OFF guarda minerales en gramos
-  let kcal = g('energy-kcal'); if (kcal == null && g('energy') != null) kcal = g('energy') / 4.184;
+  const {kcal, warn} = offEnergy(g);
   let na = mgr('sodium'); if (na == null && g('salt') != null) na = g('salt') * 400;
   const units = [];
   const sq = parseFloat(p.serving_quantity), pq = parseFloat(p.product_quantity);
   if (sq > 0) units.push([`ración${p.serving_size ? ' (' + p.serving_size + ')' : ''}`, sq]);
   // shortcut: ml se trata como g (densidad 1); suficiente para bebidas normales
   if (pq > 0 && pq !== sq) units.push([`envase entero (${p.quantity || pq + ' g'})`, pq]);
-  return {id:'o' + p.code, code:String(p.code || ''), src:'off', name:(p.product_name_es || p.product_name || 'Producto sin nombre').trim(),
-    brand:(p.brands || '').split(',')[0].trim(), img:p.image_front_small_url || '', units,
+  const f = {id:'o' + p.code, code:String(p.code || ''), src:'off', name:(p.product_name_es || p.product_name || 'Producto sin nombre').trim(),
+    brand:(p.brands || '').split(',')[0].trim(), img:p.image_front_small_url || '', units, warn,
     per:{kcal, p:g('proteins'), c:g('carbohydrates'), f:g('fat'), fib:g('fiber'), sug:g('sugars'), sat:g('saturated-fat'),
       na, k:mgr('potassium'), ca:mgr('calcium'), fe:mgr('iron'), mg:mgr('magnesium'), vc:mgr('vitamin-c')}};
+  // Azúcares dentro de hidratos y saturadas dentro de grasas: si no, el dato está mal.
+  if (f.per.sug != null && f.per.c != null && f.per.sug > f.per.c + .5) f.per.sug = null;
+  if (f.per.sat != null && f.per.f != null && f.per.sat > f.per.f + .5) f.per.sat = null;
+  return f;
+}
+// Open Food Facts lo rellena la comunidad: a veces pone los kJ en el campo de kcal o unas kcal que no cuadran con los macros.
+// Se elige la energía que cuadra con 4·P + 4·C + 9·G + 2·fibra (+7·alcohol) y se avisa si ninguna cuadra.
+function offEnergy(g) {
+  const P = g('proteins'), C = g('carbohydrates'), F = g('fat');
+  const at = P == null || C == null || F == null ? null : 4*P + 4*C + 9*F + 2*(g('fiber') || 0) + 7*.789*(g('alcohol') || 0);
+  const kj = g('energy-kj') ?? g('energy'), kc = g('energy-kcal');
+  const cand = [kc, kj == null ? null : kj / 4.184].filter(v => v != null && v >= 0);
+  if (!cand.length) return {kcal:at, warn:at == null ? '' : 'El producto no trae calorías: calculadas con sus macros.'};
+  if (at == null || at < 20) return {kcal:cand[0], warn:''};
+  const off = v => Math.abs(v - at) / Math.max(at, 1);
+  if (P + C + F <= 102 && off(cand[0]) <= .2) return {kcal:cand[0], warn:''};
+  const best = cand.reduce((a, b) => off(b) < off(a) ? b : a);
+  if (P + C + F > 102) return {kcal:best, warn:'Los macros de este producto suman más de 100 g: revisa la etiqueta.'};
+  if (off(best) > .2 && Math.abs(best - at) > 15) return {kcal:best, warn:`Las calorías (${Math.round(best)}) no cuadran con sus macros (≈ ${Math.round(at)} kcal): revisa la etiqueta.`};
+  return {kcal:best, warn:best !== cand[0] ? 'Corregidas las calorías: venían en kJ.' : ''};
 }
 
 // ---------- Registro por texto o voz ----------
@@ -138,6 +162,34 @@ const STOP = new Set(['de','del','la','el','los','las','unos','unas','con','al',
 // Raíz simple para que plural y singular coincidan: tomates/tomate -> tomat, huevos/huevo -> huevo.
 const stem = w => w.length > 3 ? w.replace(/(es|s)$/, '').replace(/e$/, '') : w;
 const toks = s => norm(s).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 1 && !STOP.has(w)).map(stem);
+
+// ---------- Buscador ----------
+// Palabras de Hispanoamérica o de uso común → la que usa la base (en singular).
+const SYN = {papa:'patata', banana:'platano', banano:'platano', palta:'aguacate', durazno:'melocoton', frutilla:'fresa', choclo:'maiz',
+  elote:'maiz', frijol:'alubia', poroto:'alubia', arveja:'guisante', camaron:'gamba', jitomate:'tomate', cacahuate:'cacahuete', mani:'cacahuete',
+  york:'cocido', jugo:'zumo', puerco:'cerdo', yogurt:'yogur', betabel:'remolacha', zapallo:'calabaza', ejote:'judia', chicharo:'guisante'};
+// Raíz para buscar: plural y género fuera (cocidas, cocido → cocid).
+const sk = w => { w = stem(w); return w.length > 4 ? w.replace(/[ao]$/, '') : w };
+const qToks = q => norm(q).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !STOP.has(w))
+  .map(w => sk(SYN[w.replace(/(es|s)$/, '')] || SYN[w] || w));
+const ftCache = new WeakMap();
+const fToks = f => { let t = ftCache.get(f); if (!t) ftCache.set(f, t = norm(f.name + ' ' + (f.brand || '')).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).map(sk)); return t };
+const SRC_W = {custom:3, recipe:3, base:2, ciq:0};
+// Todas las palabras deben empezar alguna palabra del alimento; gana la coincidencia exacta, al principio y el nombre corto.
+function rankFoods(q, lists) {
+  const qt = qToks(q); if (!qt.length) return [];
+  const out = [], seen = new Set();
+  for (const [list, bonus] of lists) for (const f of list) {
+    const k = fkey(f); if (seen.has(k)) continue;
+    const ft = fToks(f); let sc = 0, ok = true;
+    for (const t of qt) { const i = ft.findIndex(w => w.startsWith(t)); if (i < 0) { ok = false; break } sc += (ft[i] === t ? 3 : 1) + (i === 0 ? 2 : 0) }
+    if (!ok) continue;
+    seen.add(k);
+    sc += bonus + (SRC_W[f.src] ?? 1) - ft.length * .35 - (/\bcrud/.test(norm(f.name)) ? .5 : 0);
+    out.push([f, sc]);
+  }
+  return out.sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
 function parseMeal(text, foods) {
   const idx = foods.map(f => ({f, t:toks(f.name + ' ' + (f.brand || ''))}));
   return norm(text).split(/\s*(?:,|;|\n|\+|\by\b|\bmas\b)\s*/).map(x => x.trim()).filter(Boolean).map(part => {

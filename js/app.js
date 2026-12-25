@@ -2,7 +2,7 @@
 let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {}, plan = {};
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
 const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.7';
+const APP_VER = '2.8';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -337,10 +337,7 @@ function renderResults() {
       + (shown.length ? `<p class="sect">${head}</p>` + shown.map((f, i) => resRow(f, i, 'l')).join('') : `<p class="note pad">${empty}</p>`);
     return;
   }
-  const words = q.split(/\s+/);
-  const hit = f => { const s = norm(f.name + ' ' + (f.brand || '')); return words.every(w => s.includes(w)) };
-  const seen = new Set();
-  shown = [...favs, ...custom, ...base, ...recent].filter(f => hit(f) && !seen.has(fkey(f)) && seen.add(fkey(f))).slice(0, 40);
+  shown = rankFoods(q, [[favs, 4], [custom, 0], [recent, 1.5], [allFoods, 0]]).slice(0, 40);
   $('#results').innerHTML = shown.length ? shown.map((f, i) => resRow(f, i, 'l')).join('') : '<p class="note pad">Nada en los alimentos comunes ni en los tuyos. Busca en internet o créalo desde ⋮.</p>';
 }
 // Busca en internet solo, cuando dejas de escribir. shortcut: Open Food Facts limita a ~10 búsquedas/min; la caché y la espera lo evitan casi siempre.
@@ -444,7 +441,7 @@ function startVoice() {
 function stopVoice() { if (rec) { rec.onend = null; rec.abort(); rec = null } $('#vMic').classList.remove('on') }
 $('#vMic').onclick = () => rec ? rec.stop() : startVoice();
 function analyzeVoice() {
-  const seen = new Set(), foods = [...favs, ...custom, ...recent, ...base].filter(f => !seen.has(fkey(f)) && seen.add(fkey(f)));
+  const seen = new Set(), foods = [...favs, ...custom, ...recent, ...allFoods].filter(f => !seen.has(fkey(f)) && seen.add(fkey(f)));
   vItems = parseMeal($('#vText').value, foods);
   $('#vMsg').textContent = vItems.length ? 'Revisa las cantidades antes de añadir.' : 'Escribe o dicta algo primero.';
   paintVoice();
@@ -597,6 +594,11 @@ function openQty(food, entry) {
   cur = {food, entry};
   $('#qName').textContent = food.name;
   $('#qBrand').textContent = food.brand || '';
+  const off = food.src === 'off', fix = off && !entry && $('#add').open;
+  $('#qSrc').hidden = !(off || food.src === 'ciq');
+  $('#qSrcT').textContent = off ? 'Open Food Facts · datos de la comunidad' : 'Tabla oficial Ciqual (ANSES)';
+  $('#qWarn').hidden = !(off && food.warn); $('#qWarn').textContent = food.warn || '';
+  $('#qFix').hidden = !fix;
   $('#qUnit').innerHTML = ['<option value="1">gramos (g)</option>', ...food.units.map(([n, g], i) => `<option value="${g}" data-n="${esc(n)}">${esc(n)} = ${fmt(g)} g</option>`)].join('');
   if (entry) {
     const ui = food.units.findIndex(u => u[0] === entry.unit);
@@ -632,6 +634,11 @@ $('#qf').onsubmit = e => {
   const en = addEntry(cur.food, g, unit, meal);
   $('#qty').close(); $('#add').close();
   undoAdd([en], `Añadido a ${mealName(meal)}`);
+};
+// Guarda tu versión del producto: al escanear de nuevo ese código sale la tuya (lookup mira antes tus alimentos).
+$('#qFix').onclick = () => {
+  const f = cur.food; $('#qty').close();
+  notFound(f.code, f, 'Compara con la etiqueta y corrige lo que no coincida, o pulsa Tomar foto. Al guardar, este código usará tus datos.');
 };
 $('#qFav').onclick = () => {
   const f = cur.food, on = isFav(f);

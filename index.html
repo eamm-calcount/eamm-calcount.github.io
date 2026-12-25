@@ -21,7 +21,7 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=24">
+<link rel="stylesheet" href="css/app.css?v=25">
 <link rel="stylesheet" href="css/splash.css?v=21">
 </head>
 <body>
@@ -235,7 +235,7 @@
   <section class="card">
     <div class="about"><img src="logo-192.png" alt=""><div><b>CalCount</b><p class="note" id="appVer"></p></div></div>
     <p class="credit">Creada por <b>Elian Alejandro Montalvo Moreno</b></p>
-    <p class="note" style="margin-top:10px">Datos de productos: Open Food Facts (base abierta y colaborativa). Alimentos comunes: valores aproximados de tablas USDA. Tipografía Outfit (licencia OFL).</p>
+    <p class="note" style="margin-top:10px">Datos de productos: Open Food Facts (base abierta y colaborativa). Alimentos comunes: valores aproximados de tablas USDA y Table Ciqual 2020 (ANSES, licencia CC BY 4.0; nombres traducidos al español). Tipografía Outfit (licencia OFL).</p>
   </section>
 </main>
 
@@ -431,6 +431,8 @@
   <div class="head"><h2 id="qName"></h2><button type="button" class="icon star" id="qFav" aria-label="Favorito" aria-pressed="false"><svg class="ic"><use href="#i-star"/></svg></button><button type="button" class="icon" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="body">
     <p id="qBrand" class="mut" style="margin:-6px 0 0"></p>
+    <div id="qSrc" class="qsrc" hidden><span id="qSrcT"></span><p id="qWarn" class="aiwarn" hidden></p>
+      <button type="button" class="ghost sm" id="qFix" hidden><svg class="ic s"><use href="#i-camera"/></svg>Corregir con la etiqueta</button></div>
     <div class="row" style="margin-top:4px">
       <div><label for="qAmt">Cantidad</label><input id="qAmt" type="number" inputmode="decimal" step="any" min="0" required></div>
       <div><label for="qUnit">Medida</label><select id="qUnit"></select></div>
@@ -465,15 +467,16 @@
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
 <script src="foods.js?v=23"></script>
-<script src="js/ui.js?v=24"></script>
-<script src="js/nutrition.js?v=24"></script>
-<script src="js/store.js?v=24"></script>
-<script src="js/app.js?v=24"></script>
-<script src="js/progress.js?v=24"></script>
-<script src="js/cam.js?v=24"></script>
-<script src="js/photo.js?v=24"></script>
-<script src="js/plan.js?v=24"></script>
-<script src="js/recipe.js?v=24"></script>
-<script src="js/onboarding.js?v=24"></script>
+<script src="foods-ciq.js?v=25"></script>
+<script src="js/ui.js?v=25"></script>
+<script src="js/nutrition.js?v=25"></script>
+<script src="js/store.js?v=25"></script>
+<script src="js/app.js?v=25"></script>
+<script src="js/progress.js?v=25"></script>
+<script src="js/cam.js?v=25"></script>
+<script src="js/photo.js?v=25"></script>
+<script src="js/plan.js?v=25"></script>
+<script src="js/recipe.js?v=25"></script>
+<script src="js/onboarding.js?v=25"></script>
 </body>
 </html>

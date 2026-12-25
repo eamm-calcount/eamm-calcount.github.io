@@ -38,7 +38,7 @@ $('#rPhoto').onchange = e => {
 // ---------- Buscar ingredientes ----------
 function ingFoods() {
   const seen = new Set();
-  return [...favs, ...custom, ...recent, ...base].filter(f => f.id !== rEdit?.id && !seen.has(fkey(f)) && seen.add(fkey(f)));
+  return [...favs, ...custom, ...recent, ...allFoods].filter(f => f.id !== rEdit?.id && !seen.has(fkey(f)) && seen.add(fkey(f)));
 }
 const ingRow = (f, i) => {
   const [g, u] = defPortion(f);
