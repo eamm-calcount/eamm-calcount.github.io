@@ -2,7 +2,7 @@
 let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {}, plan = {};
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
 const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.8';
+const APP_VER = '2.9';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -75,11 +75,12 @@ function renderDay() {
     return `<section class="meal${es.length ? '' : ' empty'}"><header>
         <div class="wico"><svg class="ic"><use href="#i-${ic}"/></svg></div>
         <div class="mh"><h3>${esc(n)}</h3><small><b>${k}</b>${mg ? ` / ${mg}` : ''} kcal${es.length ? `<i>·</i>P ${Math.round(T.p)} | C ${Math.round(T.c)} | G ${Math.round(T.f)}` : ''}</small></div>
+        <button class="mdots" data-mmenu="${m}" aria-label="Opciones de ${esc(n)}"><svg class="ic"><use href="#i-dots"/></svg></button>
         ${m === '_otras' ? '' : `<button class="madd" data-add="${m}" aria-label="Añadir a ${esc(n)}"><svg class="ic"><use href="#i-plus"/></svg></button>`}</header>
       ${!es.length && m !== '_otras' && (log[shift(day, -1)] || []).some(e => e.meal === m) ? `<button class="copy" data-copy="${m}"><svg class="ic s"><use href="#i-left"/></svg>Repetir lo de ayer</button>` : ''}
-      ${es.map(e => `<button class="item" data-e="${e.id}"><span class="fic" aria-hidden="true">${foodIcon(e.food)}</span><span><b>${esc(e.food.name)}</b>
+      ${es.map(e => `<div class="swr"><div class="swbg" aria-hidden="true"><span><svg class="ic s"><use href="#i-x"/></svg>Eliminar</span><span>Eliminar<svg class="ic s"><use href="#i-x"/></svg></span></div><button class="item" data-e="${e.id}"><span class="fic" aria-hidden="true">${foodIcon(e.food)}</span><span><b>${esc(e.food.name)}</b>
         <small>${esc(e.food.brand || ({quick:'Ingreso manual', custom:'Creado por ti', recipe:'Receta'}[e.food.src] ?? 'Genérico'))}</small></span>
-        <span class="ikc"><small>${esc(fmtUnit(e))}</small>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button>`).join('')}</section>`;
+        <span class="ikc"><small>${esc(fmtUnit(e))}</small>${Math.round(nut(e.food, e.g).kcal ?? 0)} kcal</span></button></div>`).join('')}</section>`;
   }).join('');
 }
 const goDay = d => { day = d; renderDay() };
@@ -95,11 +96,8 @@ $('#meals').onclick = e => {
   const a = e.target.closest('[data-add]'), it = e.target.closest('[data-e]');
   if (a) openAdd(a.dataset.add, 'buscar');
   const cp = e.target.closest('[data-copy]');
-  if (cp) { // copia las entradas de ayer de esa comida, con ids nuevos
-    const m = cp.dataset.copy, src = (log[shift(day, -1)] || []).filter(x => x.meal === m).map(x => ({...x, id:uid()}));
-    log[day] = [...(log[day] || []), ...src]; save('log', log); buzz(); renderDay();
-    toast(`${src.length} ${src.length === 1 ? 'alimento copiado' : 'alimentos copiados'}`, () => { const ids = new Set(src.map(x => x.id)); log[day] = log[day].filter(x => !ids.has(x.id)); if (!log[day].length) delete log[day]; save('log', log); renderDay() });
-  }
+  if (cp) repeatMeal(cp.dataset.copy); // meal.js
+  const mm = e.target.closest('[data-mmenu]'); if (mm) openMealMenu(mm.dataset.mmenu);
   if (it) { const en = (log[day] || []).find(x => x.id === it.dataset.e); if (en) openQty(en.food, en) }
 };
 // La comida que toca ahora: la última cuya hora ya pasó (o la primera del día si aún es pronto).
@@ -755,6 +753,7 @@ Promise.all([Store.init(), domReady]).then(([d]) => {
   setMeals(profile); paintTheme(); paintInstall();
   view(profile ? 'hoy' : 'perfil');
   if (!profile?.meals) setTimeout(openOnboarding, document.getElementById("splash") ? window.SPLASH_MS : 0); // nuevo, o perfil de antes de elegir comidas
+  if (location.hash.startsWith('#m=')) setTimeout(openShared, document.getElementById('splash') ? window.SPLASH_MS : 0); // enlace de comida compartida (meal.js)
 });
 if (/[?&]test/.test(location.search)) document.body.append(Object.assign(document.createElement('script'), {src:'js/selftest.js'}));
 // Actualización: busca versión nueva al abrir y al volver a la app; cuando llega, recarga una vez.

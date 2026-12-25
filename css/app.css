@@ -629,3 +629,34 @@ dialog.camd[open]{animation:camin .22s ease-out}
 .qsrc{margin:10px 0 2px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .qsrc>span{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.02em}
 .qsrc .aiwarn{margin:0;padding:10px 12px;border-radius:12px;font-size:13.5px;line-height:1.35;background:#ff9f0a1f;color:var(--ink);box-shadow:inset 0 0 0 1.5px #ff9f0a}
+
+/* Comidas: menú ⋮ y deslizar para borrar (meal.js) */
+.mdots{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mut);margin-right:-6px}
+.mdots .ic{width:20px;height:20px}
+.mdots:active{background:var(--field)}
+.swr{position:relative;overflow:hidden;transition:height .22s ease,opacity .22s}
+.swr .item{position:relative;background:var(--cardbg);transition:transform .22s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
+.swbg{position:absolute;inset:0;display:none;align-items:center;justify-content:space-between;padding:0 22px;background:#d6d6db;color:#fff;font-weight:600;font-size:14px;border-top:1px solid var(--line);transition:background .15s}
+.swr.on .swbg{display:flex}
+.swbg span{display:flex;align-items:center;gap:6px}
+.swr.r .swbg span:first-child,.swr:not(.r) .swbg span:last-child{visibility:hidden}
+.swr.arm .swbg{background:var(--acc)}
+.swr.gone{height:0!important;opacity:0}
+.mlist{padding:4px 12px 20px;display:grid;gap:2px}
+.mlist button{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:8px 12px;border-radius:16px;text-align:left}
+.mlist button:active{background:var(--field)}
+.mlist .ic{color:var(--ink);flex:none}
+.mlist span{display:grid}
+.mlist b{font-weight:600}
+.mlist small{font-size:13px;color:var(--mut)}
+.mlist .danger b,.mlist .danger .ic{color:var(--acc-ink)}
+.mmempty{padding:8px 12px 12px}
+.shl{display:grid;margin:10px 0;border-radius:16px;background:var(--field);padding:4px 14px}
+.shl>div{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.shl>div:first-child{border-top:0}
+.shl span:first-child{display:grid;min-width:0}
+.shl b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shl small{font-size:12px;color:var(--mut)}
+.shl span:last-child{font-weight:600;white-space:nowrap}
+.shtot{margin:0 0 12px;font-size:14px;color:var(--mut)}
+.shtot b{color:var(--ink)}

@@ -58,5 +58,11 @@
   const o1 = of({'energy-kcal_100g':1674, energy_100g:1674, proteins_100g:10, carbohydrates_100g:60, fat_100g:15}), o2 = of({'energy-kcal_100g':100, proteins_100g:10, carbohydrates_100g:60, fat_100g:15});
   pass &= ok(Math.round(o1.per.kcal) === 400 && o1.warn && o2.warn.includes('no cuadran') && !of({'energy-kcal_100g':400, proteins_100g:10, carbohydrates_100g:60, fat_100g:15}).warn, 'energía de Open Food Facts');
   console.log(pass ? 'SELFTEST OK' : 'SELFTEST FALLA', r, r2);
+  // Comida compartida: el enlace sobrevive a acentos y vuelve a los mismos datos.
+  const txt = JSON.stringify({n:'Desayuno ñandú', i:[1, 2.5]});
+  pass &= ok(b64d(b64e(txt)) === txt && !/[+/=]/.test(b64e(txt)), 'base64 de enlaces');
+  const fk = {name:'Avena', brand:'', units:[], per:Object.fromEntries(KEYS.map(k => [k, k === 'kcal' ? 370 : 10]))};
+  const lk = mealLink('desayuno', [{g:50, unit:null, food:fk}]), pk = JSON.parse(b64d(lk.split('#m=')[1]));
+  pass &= ok(pk.i[0][0] === 'Avena' && pk.i[0][2] === 50 && pk.i[0][5][KEYS.indexOf('kcal')] === 370, 'enlace de comida');
   window.selftest = !!pass;
 })();
