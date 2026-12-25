@@ -2,7 +2,7 @@
 let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {}, plan = {};
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
 const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.6';
+const APP_VER = '2.7';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -266,7 +266,7 @@ function openAdd(meal, t = 'buscar') {
   $('#addMeal').innerHTML = mealOpts(meal); $('#addTitle').textContent = mealName($('#addMeal').value);
   $('#q').value = ''; $('#offRes').innerHTML = ''; $('#cf').reset(); $('#mf').reset(); $('#mCheck').textContent = '';
   $('#vText').value = ''; $('#vList').innerHTML = ''; $('#vAdd').hidden = true; $('#vMsg').textContent = '';
-  $('#crMsg').textContent = 'Copia los datos de la etiqueta. Solo hace falta el nombre y las calorías.';
+  $('#crMsg').textContent = 'O rellénalo a mano: solo hacen falta el nombre y las calorías.';
   lblReset();
   setFilt('rec');
   $('#add').showModal();

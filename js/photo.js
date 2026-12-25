@@ -30,14 +30,14 @@ function aiItems(j) {
 }
 
 // Reduce la foto a 1024 px en JPEG: sube rápido y gasta menos cuota.
-function shrink(file, max = 1024) {
+function shrink(file, max = 1024, q = .82) {
   return new Promise((ok, ko) => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
       const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      ok(c.toDataURL('image/jpeg', .82));
+      ok(c.toDataURL('image/jpeg', q));
     };
     img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('img')) };
     img.src = url;
@@ -60,11 +60,13 @@ function paintKeyErr(e) {
   p.textContent = (AI_ERR[e.code] || AI_ERR.key) + (e.msg ? ' Google: ' + e.msg.slice(0, 220) : '');
 }
 const gemini = (dataUrl, hint) => geminiCall([{text:aiPrompt(hint)}, imgPart(dataUrl)], AI_SCHEMA);
-async function geminiCall(parts, schema) {
-  const body = JSON.stringify({contents:[{parts}],
-    generationConfig:{temperature:.1, responseMimeType:'application/json', responseSchema:schema}});
-  let err = {code:'fail'};
-  for (const m of AI_MODELS) {
+// extra: opciones de generationConfig (p. ej. más resolución); si un modelo no las admite (400), se repite sin ellas.
+async function geminiCall(parts, schema, extra) {
+  const mk = x => JSON.stringify({contents:[{parts}],
+    generationConfig:{temperature:.1, responseMimeType:'application/json', responseSchema:schema, ...x}});
+  let err = {code:'fail'}, body = mk(extra);
+  for (let mi = 0; mi < AI_MODELS.length; mi++) {
+    const m = AI_MODELS[mi];
     let r;
     try {
       r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:'POST',
@@ -76,6 +78,7 @@ async function geminiCall(parts, schema) {
       try { return JSON.parse(txt) } catch { throw {code:j.promptFeedback?.blockReason ? 'blocked' : 'fail'} }
     }
     const msg = (await r.json().catch(() => ({}))).error?.message || '';
+    if (r.status === 400 && extra) { extra = null; body = mk(); mi--; continue }
     if (r.status === 401 || r.status === 403 || /api key/i.test(msg)) throw {code:'key'};
     err = {code:r.status === 429 ? 'quota' : /location/i.test(msg) ? 'place' : 'fail', msg};
     if (![404, 429, 500, 503].includes(r.status)) break; // 404: modelo que ya no existe; 429/5xx: probar el siguiente
@@ -122,7 +125,13 @@ function paintPh(st, extra) {
       <button class="ghost full" id="phGalBtn" type="button">Elegir de la galería</button>
       <label for="phHint">Detalles (opcional)</label><input id="phHint" maxlength="200" placeholder="Ej.: frito en aceite de oliva, ración grande" value="${esc(ph.hint)}">
       <button class="linkb" id="phKeyBtn" type="button">Cambiar la clave de IA</button>`;
-    $('#phCamBtn').onclick = () => { ph.hint = $('#phHint').value.trim(); $('#phCam').click() };
+    $('#phCamBtn').onclick = async () => {
+      ph.hint = $('#phHint').value.trim();
+      const s = await camShoot({kicker:'Foto de tu comida', steps:[{label:'Tu plato', title:'Haz una foto a tu comida',
+        sub:'Desde arriba, con todo el plato a la vista', confirm:'Confirmar foto', max:1280}]});
+      camClose(); if (!s?.[0]) return;
+      ph.img = s[0]; analyze();
+    };
     $('#phGalBtn').onclick = () => { ph.hint = $('#phHint').value.trim(); $('#phGal').click() };
     $('#phKeyBtn').onclick = () => paintPh('key');
   } else if (st === 'load') {
@@ -220,19 +229,25 @@ paintAi();
 // ---------- Crear alimento con fotos de la etiqueta ----------
 // Foto 1: envase (nombre y marca). Foto 2: tabla nutricional. La IA rellena el formulario y la persona lo revisa antes de guardar.
 const LBL_NUM = {type:'NUMBER'};
+const LBL_ORDER = ['table_text', 'readable', 'note', 'name', 'brand', 'barcode', 'basis', 'serving', 'kcal', 'protein', 'carbs', 'fat',
+  'fiber', 'sugar', 'saturated', 'salt', 'sodium_mg', 'potassium_mg', 'calcium_mg', 'iron_mg', 'magnesium_mg', 'vitamin_c_mg'];
 const LBL_SCHEMA = {type:'OBJECT', properties:{
-  readable:{type:'BOOLEAN'}, note:{type:'STRING'}, name:{type:'STRING'}, brand:{type:'STRING'}, barcode:{type:'STRING'},
+  table_text:{type:'STRING'}, readable:{type:'BOOLEAN'}, note:{type:'STRING'}, name:{type:'STRING'}, brand:{type:'STRING'}, barcode:{type:'STRING'},
   basis:LBL_NUM, serving:LBL_NUM, kcal:LBL_NUM, protein:LBL_NUM, carbs:LBL_NUM, fat:LBL_NUM, fiber:LBL_NUM, sugar:LBL_NUM,
   saturated:LBL_NUM, salt:LBL_NUM, sodium_mg:LBL_NUM, potassium_mg:LBL_NUM, calcium_mg:LBL_NUM, iron_mg:LBL_NUM,
-  magnesium_mg:LBL_NUM, vitamin_c_mg:LBL_NUM}, required:['readable']};
-const LBL_PROMPT = `Eres un lector de etiquetas de alimentos. Te paso la foto del envase (si la hay) y la de la tabla de información nutricional.
-- name: nombre corto del producto en español de España, sin la marca (p. ej. "Yogur griego natural"). brand: la marca. Sácalos del envase; si no hay foto del envase, de la tabla.
-- Copia los números de la tabla EXACTAMENTE, sin estimar. Usa la columna "por 100 g" o "por 100 ml" si existe (basis = 100). Si solo hay valores por porción, basis = gramos o ml de esa porción.
+  magnesium_mg:LBL_NUM, vitamin_c_mg:LBL_NUM}, required:['table_text', 'readable'], propertyOrdering:LBL_ORDER};
+const LBL_PROMPT = `Eres un lector experto de etiquetas de alimentos (España y UE). Te paso la foto del envase (si la hay) y la de la tabla de información nutricional.
+1. table_text: PRIMERO copia la tabla tal cual, una fila por línea, con todas sus columnas (p. ej. "Grasas | 3,2 g | 1,0 g"). Incluye la cabecera de columnas ("Por 100 g", "Por porción (30 g)", "%IR"…). Esto te sirve para no equivocarte de fila ni de columna.
+2. Después rellena los números a partir de esa transcripción, copiándolos EXACTAMENTE, sin estimar ni redondear:
+- Usa siempre la columna "por 100 g" o "por 100 ml" si existe (basis = 100). Nunca la de la porción ni la del %IR/%VRN. Si solo hay valores por porción, basis = gramos o ml de esa porción.
+- La coma es decimal: "3,2" = 3.2. "<0,5 g" o "trazas" = 0.
+- kcal: el valor en kcal ("Valor energético … kJ / … kcal"). Si solo aparece en kJ, divide entre 4,184. No confundas kJ con kcal: el número de kJ es unas 4 veces mayor.
+- fat: "Grasas"; saturated: "de las cuales saturadas". carbs: "Hidratos de carbono" totales; sugar: "de los cuales azúcares". fiber: "Fibra alimentaria". protein: "Proteínas".
+- salt en gramos ("Sal"); sodium_mg solo si la etiqueta da el sodio y no la sal. Vitaminas y minerales en mg (convierte µg a mg).
 - serving: gramos o ml de una porción si la etiqueta lo indica.
-- kcal: si solo aparece en kJ, divide entre 4,184. carbs son los hidratos de carbono totales; sugar, "de los cuales azúcares"; saturated, "de las cuales saturadas".
-- salt en gramos; sodium_mg solo si la etiqueta da el sodio y no la sal. Vitaminas y minerales en mg.
+3. name: nombre corto del producto en español de España, sin la marca (p. ej. "Yogur griego natural"). brand: la marca. Sácalos del envase; si no hay foto del envase, de la tabla.
 - No inventes: omite los campos que no aparezcan. barcode solo si se leen todos los dígitos.
-- readable = false si la tabla no se lee bien; explica en note qué falla (borrosa, cortada, reflejos…).`;
+- readable = false si la tabla no se lee bien; explica en note qué falla (borrosa, cortada, reflejos, no es una tabla…).`;
 
 // Limpia la respuesta (dato externo): solo números razonables para la base indicada.
 function lblClean(j) {
@@ -243,61 +258,101 @@ function lblClean(j) {
   const cap = (k, max) => { const v = g(k); return v == null ? null : Math.min(v, max) };
   return {readable:j?.readable !== false, note:s(j?.note, 200), name:s(j?.name, 60), brand:s(j?.brand, 40),
     code:s(j?.barcode, 20).replace(/\D/g, ''), basis, serving:cap('serving', 2000),
-    v:{kcal:cap('kcal', basis * 9.5), p:cap('protein', basis), c:cap('carbs', basis), f:cap('fat', basis), fib:cap('fiber', basis),
+    v:{kcal:cap('kcal', basis * 40), p:cap('protein', basis), c:cap('carbs', basis), f:cap('fat', basis), fib:cap('fiber', basis),
       sug:cap('sugar', basis), sat:cap('saturated', basis), salt:cap('salt', basis), na:cap('sodium_mg', basis * 1000),
       k:cap('potassium_mg', basis * 100), ca:cap('calcium_mg', basis * 100), fe:cap('iron_mg', basis * 10),
       mg:cap('magnesium_mg', basis * 100), vc:cap('vitamin_c_mg', basis * 100)}};
 }
 
+// Comprueba que los números cuadran entre sí (kcal ≈ 4·P + 4·HC + 9·G + 2·fibra) y corrige lo evidente.
+// Devuelve los campos dudosos para marcarlos.
+function lblCheck(r) {
+  const v = r.v, warn = [];
+  if (v.sug != null && v.c != null && v.sug > v.c + .05) { v.sug = null; warn.push('sug') }
+  if (v.sat != null && v.f != null && v.sat > v.f + .05) { v.sat = null; warn.push('sat') }
+  const at = 4 * (v.p || 0) + 4 * (v.c || 0) + 9 * (v.f || 0) + 2 * (v.fib || 0);
+  if (v.kcal == null && at > 0 && v.p != null && v.c != null && v.f != null) { v.kcal = Math.round(at); warn.push('kcal') }
+  else if (v.kcal != null && at > 5) {
+    if (v.kcal > at * 2.5 && Math.abs(v.kcal / 4.184 - at) / at < .25) v.kcal = Math.round(v.kcal / 4.184); // leyó los kJ
+    const q = v.kcal / at;
+    if (q < .75 || q > 1.3) warn.push('kcal');
+  }
+  if (v.kcal > r.basis * 9.5) { v.kcal = Math.round(r.basis * 9.5); warn.push('kcal') }
+  if ((v.p || 0) + (v.c || 0) + (v.f || 0) > r.basis * 1.03) warn.push('p', 'c', 'f');
+  return [...new Set(warn)];
+}
+
+// Código de barras del envase, si el navegador lo sabe leer (sin gastar IA).
+async function lblBarcode(img) {
+  if (!img || !('BarcodeDetector' in window)) return '';
+  try {
+    const im = new Image(); im.src = img; await im.decode();
+    const r = await new BarcodeDetector({formats:['ean_13', 'ean_8', 'upc_a', 'upc_e']}).detect(im);
+    return r[0]?.rawValue?.replace(/\D/g, '') || '';
+  } catch { return '' }
+}
+
 let lbl = [null, null], lblBusy = false;
-const lblSlots = () => document.querySelectorAll('.lslot');
 function lblReset() {
   lbl = [null, null]; lblBusy = false;
-  lblSlots().forEach(b => { b.classList.remove('on', 'scan'); b.querySelector('.lsimg').style.backgroundImage = '' });
-  $('#lblMsg').textContent = ''; $('#lblGo').textContent = 'Leer etiqueta'; lblPaint();
-  document.querySelectorAll('#cf .aifill').forEach(el => el.classList.remove('aifill'));
+  $('#lblMsg').textContent = ''; lblThumbs();
+  document.querySelectorAll('#cf .aifill, #cf .aiwarn').forEach(el => el.classList.remove('aifill', 'aiwarn'));
 }
-function lblPaint() { $('#lblGo').disabled = lblBusy || !lbl[1] }
-$('#lbl').addEventListener('click', e => {
-  const b = e.target.closest('[data-ls]'); if (!b || lblBusy) return;
-  $('#lblFile').dataset.i = b.dataset.ls; $('#lblFile').click();
-});
-$('#lblFile').onchange = async e => {
-  const file = e.target.files[0], i = +e.target.dataset.i; e.target.value = ''; if (!file) return;
-  try { lbl[i] = await shrink(file, 1600) } catch { return toast('No se pudo abrir la foto') }
-  const b = $(`.lslot[data-ls="${i}"]`);
-  b.classList.add('on'); b.querySelector('.lsimg').style.backgroundImage = `url(${lbl[i]})`;
-  $('#lblMsg').textContent = lbl[1] ? '' : 'Ahora la foto de la tabla nutricional.';
-  lblPaint();
-};
+function lblThumbs() {
+  const t = $('#lblTh'), has = !!lbl[1];
+  t.hidden = !has;
+  t.innerHTML = has ? lbl.map((x, k) => x ? `<img src="${x}" alt="${k ? 'Tabla nutricional' : 'Envase'}">` : '').join('')
+    + `<button type="button" class="ghost" id="lblAgain"${lblBusy ? ' disabled' : ''}>Leer otra vez</button>` : '';
+  if (has) $('#lblAgain').onclick = () => lblRead(false);
+  $('#lblGo').lastChild.textContent = has ? ' Repetir fotos' : ' Tomar foto';
+  $('#lblGo').disabled = lblBusy;
+}
+const LBL_STEPS = [
+  {label:'Envase', title:'Toma una foto del envase', sub:'Muestra el nombre y la marca claramente', confirm:'Confirmar foto del envase', max:1280, optional:true},
+  {label:'Información nutricional', title:'Toma una foto de la tabla nutricional', sub:'Recta, de cerca, enfocada y sin reflejos', confirm:'Confirmar foto de la tabla nutricional', max:2200, q:.92}];
 $('#lblGo').onclick = async () => {
+  if (lblBusy) return;
   if (!aiKey()) { toast('Primero activa la IA con tu clave gratis'); openPhoto(); return }
-  lblBusy = true; lblPaint();
-  $('#lblGo').innerHTML = '<span class="spin"></span> Leyendo la etiqueta…'; $('#lblMsg').textContent = '';
-  document.querySelectorAll('.lslot.on').forEach(b => b.classList.add('scan'));
+  const shots = await camShoot({kicker:'Crear alimento', total:3, steps:LBL_STEPS});
+  if (!shots?.[1]) return camClose();
+  lbl = shots; lblThumbs(); lblRead(true);
+};
+async function lblRead(inCam) {
+  if (!lbl[1] || lblBusy) return;
+  if (!navigator.onLine) { camClose(); $('#lblMsg').textContent = AI_ERR.net; return }
+  lblBusy = true; lblThumbs(); $('#lblMsg').textContent = '';
+  if (inCam) camReading('Leyendo', 'Leyendo la etiqueta…', 'Suele tardar entre 5 y 20 segundos', lbl[1]);
+  else $('#lblMsg').innerHTML = '<span class="spin"></span> Leyendo la etiqueta…';
   const parts = [{text:LBL_PROMPT}];
   if (lbl[0]) parts.push({text:'Foto del envase:'}, imgPart(lbl[0]));
   parts.push({text:'Foto de la tabla nutricional:'}, imgPart(lbl[1]));
+  const code = lblBarcode(lbl[0]);
   try {
-    const r = lblClean(await geminiCall(parts, LBL_SCHEMA));
-    if (!r.readable || r.v.kcal == null) throw {code:'unread', msg:r.note};
-    lblFill(r);
+    const r = lblClean(await geminiCall(parts, LBL_SCHEMA, {mediaResolution:'MEDIA_RESOLUTION_HIGH'}));
+    if (!r.readable || (r.v.kcal == null && r.v.p == null)) throw {code:'unread', msg:r.note};
+    const warn = lblCheck(r);
+    r.code = (await code) || r.code;
+    lblFill(r, warn); $('#lblMsg').textContent = '';
   } catch (err) {
-    $('#lblMsg').textContent = err.code === 'unread' ? `No se lee bien la tabla${err.msg ? ': ' + err.msg : ''}. Haz otra foto más cerca, recta y sin reflejos.`
+    $('#lblMsg').textContent = err.code === 'unread' ? `No se lee bien la tabla${err.msg ? ': ' + err.msg : ''}. Pulsa «Repetir fotos» y hazla más cerca, recta y sin reflejos.`
       : (AI_ERR[err.code] || AI_ERR.fail).replace('la foto', 'la etiqueta') + (err.msg ? ' Google: ' + err.msg.slice(0, 200) : '');
   }
-  lblBusy = false; $('#lblGo').textContent = 'Leer otra vez'; lblSlots().forEach(b => b.classList.remove('scan')); lblPaint();
-};
-// Rellena el formulario y marca lo que ha puesto la IA para revisarlo.
-function lblFill(r) {
+  camClose(); lblBusy = false; lblThumbs();
+}
+// Rellena el formulario y marca lo que ha puesto la IA para revisarlo (en naranja lo que no cuadra).
+function lblFill(r, warn = []) {
+  document.querySelectorAll('#cf .aifill, #cf .aiwarn').forEach(el => el.classList.remove('aifill', 'aiwarn'));
   const set = (id, v) => { const el = $('#' + id); if (v == null || v === '') return; el.value = typeof v === 'number' ? +v.toFixed(2) : v; el.classList.add('aifill') };
   set('cName', r.name); set('cBrand', r.brand); if (!$('#cCode').value) set('cCode', r.code);
   set('cBase', r.basis); set('cServ', r.serving);
   for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'sug', 'sat', 'salt', 'k', 'ca', 'fe', 'mg', 'vc']) set('c_' + k, r.v[k]);
   if (r.v.salt == null) set('c_na', r.v.na);
+  warn.forEach(k => $('#c_' + k)?.classList.add('aiwarn'));
   if (['fib', 'sug', 'sat', 'salt', 'na', 'k', 'ca', 'fe', 'mg', 'vc'].some(k => r.v[k] != null)) $('#cf details').open = true;
-  $('#crMsg').textContent = 'Listo. Revisa los datos marcados y pulsa «Guardar alimento».';
+  $('#crMsg').textContent = warn.length
+    ? 'Revisa los campos en naranja: los números no cuadran del todo (calorías frente a macros). Compáralos con la etiqueta y pulsa «Guardar alimento».'
+    : 'Listo. Revisa los datos marcados y pulsa «Guardar alimento».';
   if (!r.name) $('#cName').focus();
   $('#crMsg').scrollIntoView({behavior:'smooth', block:'start'});
 }
-$('#cf').addEventListener('input', e => e.target.classList.remove('aifill'));
+$('#cf').addEventListener('input', e => e.target.classList.remove('aifill', 'aiwarn'));
