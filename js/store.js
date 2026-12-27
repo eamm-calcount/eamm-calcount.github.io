@@ -41,12 +41,14 @@ const Store = (() => {
     return data;
   }
 
-  async function set(k, v) {
+  let busy = Promise.resolve();
+  function set(k, v) {
     if (OLD.includes(k)) lsSet(k, v);
-    if (!db) return;
-    try { await tx('readwrite', s => s.put(v, k)) }
-    catch { toast('No se pudo guardar en el móvil') }
+    if (!db) return busy;
+    return busy = busy.then(() => tx('readwrite', s => s.put(v, k))).catch(() => toast('No se pudo guardar en el móvil'));
   }
+  // Espera a que acaben los guardados pendientes (antes de recargar por una actualización).
+  const flush = () => busy;
 
-  return {init, set};
+  return {init, set, flush};
 })();

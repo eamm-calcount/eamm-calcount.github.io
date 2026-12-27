@@ -2,7 +2,7 @@
 let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {}, plan = {};
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
 const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.9';
+const APP_VER = '2.10';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -84,6 +84,17 @@ function renderDay() {
   }).join('');
 }
 const goDay = d => { day = d; renderDay() };
+// La app puede quedar abierta de un día para otro: al pasar la medianoche, si se estaba viendo «hoy», pasa al nuevo hoy.
+// Sin esto lo apuntado por la mañana se guardaba en el día anterior.
+let today0 = day;
+function rollDay() {
+  const t = ymd(new Date()); if (t === today0) return;
+  if (day === today0) goDay(t);
+  today0 = t;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rollDay() });
+addEventListener('focus', rollDay); addEventListener('pageshow', rollDay);
+setInterval(rollDay, 60000);
 $('#days').onclick = e => { const b = e.target.closest('[data-d]'); if (b) goDay(b.dataset.d) };
 $('#prevWeek').onclick = () => goDay(shift(day, -7));
 $('#nextWeek').onclick = () => goDay(shift(day, 7));
@@ -306,7 +317,7 @@ $('#moreMenu').onclick = e => {
 // Fila estilo Fitia: icono · nombre y marca · ración arriba y kcal abajo · + discreto para añadir al momento
 const resRow = (f, i, list) => {
   const [g, u] = defPortion(f), k = Math.round((f.per.kcal ?? 0) * g / 100);
-  const tag = f.src === 'recipe' ? '<i class="tag">Receta</i>' : f.src === 'custom' ? '<i class="tag">Mío</i>' : '';
+  const tag = f.src === 'recipe' ? '<i class="tag">Receta</i>' : f.src === 'custom' ? '<i class="tag">Mío</i>' : f.warn && f.src === 'off' ? '<i class="tag wrn">Datos dudosos</i>' : '';
   const sub = f.brand || (f.src === 'off' ? 'Producto de marca' : f.src === 'recipe' || f.src === 'custom' ? 'Creado por ti' : 'Alimento genérico');
   return `<div class="res" data-i="${i}" data-l="${list}">
   <button class="rmain"><span class="fic" aria-hidden="true">${foodIcon(f)}</span><span class="rtx"><b>${esc(f.name)}</b>
@@ -401,7 +412,8 @@ async function fetchOFF(q) {
     if (!r.ok) throw new Error(r.status);
     list = ((await r.json()).hits || []).map(p => ({...p, brands:[].concat(p.brands || []).map(b => b.replace(/^\w\w:/, '').replace(/-/g, ' ')).join(', ')}));
   }
-  return list.map(fromOFF).filter(f => f.per.kcal != null);
+  // Los productos con datos dudosos van al final: suelen ser fichas mal rellenadas en Open Food Facts.
+  return list.map(fromOFF).filter(f => f.per.kcal != null).sort((a, b) => !!a.warn - !!b.warn);
 }
 const offCache = new Map();
 async function searchOFF() {
@@ -533,9 +545,12 @@ const loadZXing = () => zx ||= new Promise((ok, ko) => {
   sc.onerror = () => { zx = null; ko(new Error('zxing')) };
   document.head.append(sc);
 });
-let stream = null, scanning = false, track = null, torchOn = false;
+let stream = null, scanning = false, track = null, torchOn = false, starting = false;
+// Tras un fallo: pasos de permiso solo si está bloqueada; siempre Reintentar y foto.
+const camHelp = (on, perm) => { $('#camHelp').hidden = !on; $('#camPerm').hidden = !perm; $('.cam').hidden = !!perm };
 async function startScan() {
-  if (stream) return;
+  if (stream || starting) return; // dos aperturas a la vez dejan la cámara ocupada
+  starting = true; camHelp(false);
   try {
     if (!('BarcodeDetector' in window)) { $('#scanMsg').textContent = 'Preparando el lector…'; await loadZXing() }
     const want = ['ean_13','ean_8','upc_a','upc_e','qr_code','code_128'];
@@ -558,10 +573,31 @@ async function startScan() {
     tick();
   } catch (e) {
     stopScan();
-    $('#scanMsg').textContent = e.name === 'NotAllowedError' ? 'Sin permiso de cámara. Actívalo en los ajustes del navegador para esta web.'
+    const denied = e.name === 'NotAllowedError' || e.name === 'SecurityError';
+    camHelp(true, denied);
+    $('#scanMsg').textContent = denied ? 'El navegador tiene bloqueada la cámara para CalCount.'
+      : e.name === 'NotReadableError' ? 'Otra app está usando la cámara. Ciérrala y pulsa Reintentar.'
       : e.message === 'zxing' ? 'No se pudo cargar el lector. Conéctate a internet una vez o escribe el número abajo.' : 'No se pudo abrir la cámara.';
-  }
+  } finally { starting = false }
 }
+// Si el usuario da el permiso en los ajustes, el lector arranca solo al volver.
+navigator.permissions?.query({name:'camera'}).then(st => st.onchange = () => {
+  if (st.state === 'granted' && tab === 'escanear' && $('#add').open) startScan();
+}).catch(() => {});
+$('#camRetry').onclick = () => startScan();
+// Plan B sin permiso de la web: la cámara del sistema hace la foto y se lee el código de la imagen.
+$('#camPic').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  $('#scanMsg').textContent = 'Leyendo el código de la foto…';
+  try {
+    if (!('BarcodeDetector' in window)) await loadZXing();
+    const bmp = await createImageBitmap(file);
+    const r = await new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']}).detect(bmp);
+    const code = r[0]?.rawValue?.replace(/\D/g, '');
+    if (code) { buzz(); lookup(code) }
+    else $('#scanMsg').textContent = 'No encontré el código en la foto. Hazla más cerca, recta y con luz, o escribe el número abajo.';
+  } catch { $('#scanMsg').textContent = 'No se pudo leer la foto. Escribe el número abajo.' }
+};
 function stopScan() {
   scanning = false; torchOn = false;
   stream?.getTracks().forEach(t => t.stop()); stream = null; track = null;
@@ -764,5 +800,5 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update() });
   }).catch(() => {});
   let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload() } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; Store.flush().then(() => location.reload()) } });
 }

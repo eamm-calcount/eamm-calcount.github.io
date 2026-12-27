@@ -21,7 +21,7 @@
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=26">
+<link rel="stylesheet" href="css/app.css?v=27">
 <link rel="stylesheet" href="css/splash.css?v=21">
 </head>
 <body>
@@ -301,6 +301,16 @@
       <h3 class="ptl">Escanear código de barras</h3>
       <div class="cam"><video id="vid" playsinline muted></video><div class="aim"></div></div>
       <p id="scanMsg" class="mut" style="margin-top:10px">Apunta al código de barras del envase.</p>
+      <div id="camHelp" class="camhelp" hidden>
+        <div id="camPerm"><p><b>Para usar la cámara en directo</b>, da el permiso a esta web:</p>
+        <ol>
+          <li><b>App instalada (Android):</b> mantén pulsado el icono de CalCount → Información de la app → Permisos → Cámara → Permitir.</li>
+          <li><b>Chrome:</b> ⋮ → Configuración → Configuración de sitios → Cámara → eamm-calcount.github.io → Permitir.</li>
+          <li><b>iPhone:</b> Ajustes → Apps → Safari → Cámara → Permitir.</li>
+        </ol></div>
+        <div class="row"><label class="btn"><input id="camPic" type="file" accept="image/*" capture="environment" hidden>Hacer foto del código</label>
+        <button type="button" class="ghost" id="camRetry">Reintentar</button></div>
+      </div>
       <button class="ghost" id="torch" hidden style="margin-top:8px"><svg class="ic s" style="vertical-align:-3px"><use href="#i-bolt"/></svg> Linterna</button>
       <form id="codeForm" class="row" style="margin-top:12px">
         <div><label for="code">O escribe el número del código</label><input id="code" inputmode="numeric" autocomplete="off"></div>
@@ -476,17 +486,17 @@
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
 <script src="foods.js?v=23"></script>
-<script src="foods-ciq.js?v=26"></script>
-<script src="js/ui.js?v=26"></script>
-<script src="js/nutrition.js?v=26"></script>
-<script src="js/store.js?v=26"></script>
-<script src="js/app.js?v=26"></script>
-<script src="js/progress.js?v=26"></script>
-<script src="js/cam.js?v=26"></script>
-<script src="js/photo.js?v=26"></script>
-<script src="js/plan.js?v=26"></script>
-<script src="js/recipe.js?v=26"></script>
-<script src="js/onboarding.js?v=26"></script>
-<script src="js/meal.js?v=26"></script>
+<script src="foods-ciq.js?v=27"></script>
+<script src="js/ui.js?v=27"></script>
+<script src="js/nutrition.js?v=27"></script>
+<script src="js/store.js?v=27"></script>
+<script src="js/app.js?v=27"></script>
+<script src="js/progress.js?v=27"></script>
+<script src="js/cam.js?v=27"></script>
+<script src="js/photo.js?v=27"></script>
+<script src="js/plan.js?v=27"></script>
+<script src="js/recipe.js?v=27"></script>
+<script src="js/onboarding.js?v=27"></script>
+<script src="js/meal.js?v=27"></script>
 </body>
 </html>

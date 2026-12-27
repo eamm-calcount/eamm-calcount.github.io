@@ -57,6 +57,8 @@
   const of = n => fromOFF({code:1, product_name:'x', nutriments:n});
   const o1 = of({'energy-kcal_100g':1674, energy_100g:1674, proteins_100g:10, carbohydrates_100g:60, fat_100g:15}), o2 = of({'energy-kcal_100g':100, proteins_100g:10, carbohydrates_100g:60, fat_100g:15});
   pass &= ok(Math.round(o1.per.kcal) === 400 && o1.warn && o2.warn.includes('no cuadran') && !of({'energy-kcal_100g':400, proteins_100g:10, carbohydrates_100g:60, fat_100g:15}).warn, 'energía de Open Food Facts');
+  const o3 = of({'energy-kcal_100g':108, proteins_100g:.19, carbohydrates_100g:.5, fat_100g:1.8});
+  pass &= ok(o3.warn.includes('no cuadran') && !of({'energy-kcal_100g':10, proteins_100g:.5, carbohydrates_100g:1, fat_100g:.2}).warn, 'macros casi a cero con muchas kcal');
   console.log(pass ? 'SELFTEST OK' : 'SELFTEST FALLA', r, r2);
   // Comida compartida: el enlace sobrevive a acentos y vuelve a los mismos datos.
   const txt = JSON.stringify({n:'Desayuno ñandú', i:[1, 2.5]});

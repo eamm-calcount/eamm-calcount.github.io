@@ -140,7 +140,9 @@ function offEnergy(g) {
   const kj = g('energy-kj') ?? g('energy'), kc = g('energy-kcal');
   const cand = [kc, kj == null ? null : kj / 4.184].filter(v => v != null && v >= 0);
   if (!cand.length) return {kcal:at, warn:at == null ? '' : 'El producto no trae calorías: calculadas con sus macros.'};
-  if (at == null || at < 20) return {kcal:cand[0], warn:''};
+  if (at == null) return {kcal:cand[0], warn:''};
+  // Macros casi a cero con muchas calorías: falta algún macro o está mal puesto (p. ej. «solomillo de pollo» con 0,19 g de proteína).
+  if (at < 20) return {kcal:cand[0], warn:cand[0] - at > 30 ? `Los macros de este producto (≈ ${Math.round(at)} kcal) no cuadran con sus ${Math.round(cand[0])} kcal: revisa la etiqueta.` : ''};
   const off = v => Math.abs(v - at) / Math.max(at, 1);
   if (P + C + F <= 102 && off(cand[0]) <= .2) return {kcal:cand[0], warn:''};
   const best = cand.reduce((a, b) => off(b) < off(a) ? b : a);
