@@ -19,9 +19,10 @@
   var t = localStorage.getItem('cc_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
+  if (window.CalCountAndroid) CalCountAndroid.setDark(dark);
 })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=28">
+<link rel="stylesheet" href="css/app.css?v=29">
 <link rel="stylesheet" href="css/splash.css?v=21">
 </head>
 <body>
@@ -175,6 +176,12 @@
   <section class="card install" id="installCard2" hidden>
     <svg class="ic l"><use href="#i-phone"/></svg>
     <div><h2>Instala CalCount</h2><div id="installBody2"></div></div>
+  </section>
+  <section class="card" id="apkCard" hidden>
+    <h2>App Android con widget</h2>
+    <p class="note">Tus calorías y macros de hoy en la pantalla de inicio. La app guarda sus datos aparte de Chrome: antes de instalarla toca <b>Guardar copia</b> (más abajo) y, al abrir la app, <b>Restaurar copia</b>.</p>
+    <a class="btn full" href="https://github.com/eamm-calcount/eamm-calcount.github.io/releases/latest/download/calcount.apk" style="margin-top:12px;text-decoration:none">Descargar la app (APK)</a>
+    <p class="note" style="margin-top:8px">Android te pedirá permiso para instalar apps de fuera de Play Store. Para el widget: mantén pulsado el fondo de la pantalla de inicio → Widgets → CalCount.</p>
   </section>
   <section class="card" id="planCard">
     <h2 id="pfName">Tu plan</h2>
@@ -486,17 +493,17 @@
 addEventListener('error', e => { const t = document.getElementById('toast'); if (t) { t.textContent = 'Error: ' + e.message + ' — cierra y vuelve a abrir la app'; t.hidden = false } });
 </script>
 <script src="foods.js?v=23"></script>
-<script src="foods-ciq.js?v=28"></script>
-<script src="js/ui.js?v=28"></script>
-<script src="js/nutrition.js?v=28"></script>
-<script src="js/store.js?v=28"></script>
-<script src="js/app.js?v=28"></script>
-<script src="js/progress.js?v=28"></script>
-<script src="js/cam.js?v=28"></script>
-<script src="js/photo.js?v=28"></script>
-<script src="js/plan.js?v=28"></script>
-<script src="js/recipe.js?v=28"></script>
-<script src="js/onboarding.js?v=28"></script>
-<script src="js/meal.js?v=28"></script>
+<script src="foods-ciq.js?v=29"></script>
+<script src="js/ui.js?v=29"></script>
+<script src="js/nutrition.js?v=29"></script>
+<script src="js/store.js?v=29"></script>
+<script src="js/app.js?v=29"></script>
+<script src="js/progress.js?v=29"></script>
+<script src="js/cam.js?v=29"></script>
+<script src="js/photo.js?v=29"></script>
+<script src="js/plan.js?v=29"></script>
+<script src="js/recipe.js?v=29"></script>
+<script src="js/onboarding.js?v=29"></script>
+<script src="js/meal.js?v=29"></script>
 </body>
 </html>

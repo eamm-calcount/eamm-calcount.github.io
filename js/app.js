@@ -1,8 +1,38 @@
 // Pantallas y arranque. Los datos se cargan con Store.init() (js/store.js) antes de pintar.
 let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {}, plan = {};
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
-const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.11';
+const save = (k, v) => {
+  if (!ready) return toast('Cargando tus datos… prueba otra vez');
+  if (k === 'log' || k === 'profile' || k === 'exer') syncWidget();
+  return Store.set(k, v);
+};
+const APP_VER = '2.12';
+
+// ---------- App Android (carpeta android/) ----------
+// Dentro de la app existe window.CalCountAndroid: widget de la pantalla de inicio, descargas y compartir.
+const AND = window.CalCountAndroid;
+// Totales de HOY (no del día que se esté mirando) para el widget: [consumido, objetivo].
+function syncWidget() {
+  if (!AND || !ready) return;
+  const d = ymd(new Date()), t = sum(log[d] || []), G = goals(), r = Math.round;
+  AND.setToday(JSON.stringify({d, kcal:[r(t.kcal), r(G.kcal + bonus(d))], p:[r(t.p), r(G.p)], c:[r(t.c), r(G.c)], f:[r(t.f), r(G.f)]}));
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncWidget() });
+const blob64 = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(b) });
+// Descarga un archivo; en la app Android lo guarda en Descargas (los enlaces blob no descargan en un WebView).
+async function saveBlob(blob, name) {
+  if (AND) return AND.saveFile(await blob64(blob), name, blob.type.split(';')[0]) ? toast('Guardado en Descargas') : null;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// El WebView no trae navigator.share: lo hace el puente con el menú Compartir de Android (comida, plan, enlaces).
+if (AND) {
+  Object.defineProperty(navigator, 'canShare', {configurable:true, value:() => true});
+  Object.defineProperty(navigator, 'share', {configurable:true, value:async d => d.files?.length
+    ? AND.shareFile(await blob64(d.files[0]), d.files[0].name, d.files[0].type, d.title || '')
+    : AND.shareText([d.text, d.url].filter(Boolean).join('\n'), d.title || '')});
+}
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -188,7 +218,7 @@ $$('nav.tabs button[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
 // ---------- Instalar en la pantalla de inicio ----------
 // Android/Chrome: botón con el aviso nativo. iPhone: pasos de Safari (Safari borra los datos de webs no instaladas sin uso en 7 días).
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const installed = () => !!AND || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; paintInstall() });
 addEventListener('appinstalled', () => { installEvt = null; paintInstall() });
@@ -236,6 +266,7 @@ function paintTheme() {
   const t = localStorage.getItem('cc_theme') || '';
   const dark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
   $('meta[name=theme-color]').content = dark ? '#000000' : '#ffffff';
+  AND?.setDark(dark);
   $$('#themeSeg button').forEach(b => b.setAttribute('aria-checked', b.dataset.th === t));
 }
 $('#themeSeg').onclick = e => { const b = e.target.closest('[data-th]'); if (b) setTheme(b.dataset.th) };
@@ -740,9 +771,7 @@ function openForm(title, html, onOk) {
 // ---------- Copia de seguridad ----------
 $('#expBtn').onclick = () => {
   const blob = new Blob([JSON.stringify({app:'calcount', v:3, profile, log, custom, recent, water, favs, weights, meas, exer, plan})], {type:'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `calcount-copia-${ymd(new Date())}.json`;
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  saveBlob(blob, `calcount-copia-${ymd(new Date())}.json`);
 };
 // Diario en CSV para Excel en español: separador ";", coma decimal y BOM para los acentos.
 function diaryCSV() {
@@ -757,9 +786,7 @@ function diaryCSV() {
 }
 $('#csvBtn').onclick = () => {
   if (!Object.values(log).some(a => a.length)) return toast('Aún no hay comidas en el diario');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([diaryCSV()], {type:'text/csv;charset=utf-8'})); a.download = `calcount-diario-${ymd(new Date())}.csv`;
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  saveBlob(new Blob([diaryCSV()], {type:'text/csv;charset=utf-8'}), `calcount-diario-${ymd(new Date())}.csv`);
 };
 $('#impBtn').onclick = () => $('#impFile').click();
 $('#impFile').onchange = async e => {
@@ -772,6 +799,7 @@ $('#impFile').onchange = async e => {
     save('profile', profile); save('log', log); save('custom', custom); save('recent', recent); save('water', water); save('favs', favs);
     save('weights', weights); save('meas', meas); save('exer', exer);
     plan = d.plan || {}; save('plan', plan);
+    if ($('#ob').open) $('#ob').close(); // restaurada desde la bienvenida (app Android)
     setMeals(profile); toast('Copia restaurada'); renderProfile(); if (!profile?.meals) openOnboarding();
   } catch { toast('Ese archivo no es una copia válida') }
 };
@@ -785,7 +813,8 @@ Promise.all([Store.init(), domReady]).then(([d]) => {
   if (profile?.w && !Object.keys(weights).length) weights[ymd(new Date())] = profile.w; // punto de partida de la gráfica (no se guarda hasta el primer registro)
   plan = d.plan || {};
   ready = true;
-  setMeals(profile); paintTheme(); paintInstall();
+  setMeals(profile); paintTheme(); paintInstall(); syncWidget();
+  $('#apkCard').hidden = !/Android/i.test(navigator.userAgent) || !!AND;
   view(profile ? 'hoy' : 'perfil');
   if (!profile?.meals) setTimeout(openOnboarding, document.getElementById("splash") ? window.SPLASH_MS : 0); // nuevo, o perfil de antes de elegir comidas
   if (location.hash.startsWith('#m=')) setTimeout(openShared, document.getElementById('splash') ? window.SPLASH_MS : 0); // enlace de comida compartida (meal.js)

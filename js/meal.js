@@ -117,8 +117,7 @@ async function shareImage(m, es) {
   const blob = await mealCard(m, es), name = `calcount-${mealTitle(m).toLowerCase().replace(/\s+/g, '-')}-${day}.png`;
   const file = new File([blob], name, {type:'image/png'});
   if (navigator.canShare?.({files:[file]})) return navigator.share({files:[file], title:`${mealTitle(m)} en CalCount`});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Imagen descargada');
+  await saveBlob(blob, name); if (!AND) toast('Imagen descargada');
 }
 // Tarjeta PNG 1080 px: cabecera roja con la comida, lista de alimentos y totales con macros.
 async function mealCard(m, es) {

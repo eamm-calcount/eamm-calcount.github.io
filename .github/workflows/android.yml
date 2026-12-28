@@ -1,0 +1,42 @@
+# Compila la app Android (carpeta android/) y la publica como release: /releases/latest/download/calcount.apk
+# La firma sale de los secretos ANDROID_KEYSTORE_B64 (PKCS12 en base64) y ANDROID_KEY_PASS; sin ellos no publica,
+# porque un APK con otra firma no se instala encima del anterior.
+name: App Android
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Clave de firma
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::error::Falta el secreto ANDROID_KEYSTORE_B64"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ks.p12"
+      - name: Compilar
+        env:
+          KS_FILE: ${{ runner.temp }}/ks.p12
+          KS_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: gradle -p android assembleRelease -Pvc=${{ github.run_number }} --no-daemon
+      - run: cp android/app/build/outputs/apk/release/app-release.apk calcount.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-${{ github.run_number }}
+          name: App Android 1.${{ github.run_number }}
+          body: Instala calcount.apk en el móvil. Cada versión se instala encima de la anterior sin perder datos.
+          files: calcount.apk
+          make_latest: true

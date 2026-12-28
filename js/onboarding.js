@@ -17,6 +17,8 @@ const STEPS = [
     <h1>${profile ? 'Personaliza tu plan' : 'Bienvenido a CalCount'}</h1>
     <p>${profile ? 'Ajusta tus datos, tu objetivo y elige qué comidas haces. Tu diario y tus alimentos se mantienen.'
       : 'Cuenta calorías, macros y micros gratis. Primero creamos tu plan a tu medida: tarda un minuto.'}</p>
+    ${!profile && window.CalCountAndroid ? `<button type="button" class="ghost" onclick="$('#impFile').click()" style="margin-top:14px">¿Ya la usabas en Chrome? Restaurar copia</button>
+    <p class="note">En Chrome: Perfil → Guardar copia. Luego elige aquí ese archivo (está en Descargas).</p>` : ''}
     <p class="credit">Creada por <b>Elian Alejandro Montalvo Moreno</b></p></div>`},
   {id:'name', t:'¿Cómo te llamas?', s:'Para personalizar la app. Puedes dejarlo vacío.', html:() =>
     `<input id="ob_name" type="text" autocomplete="given-name" maxlength="30" placeholder="Tu nombre" value="${esc(O.name || '')}">`,
