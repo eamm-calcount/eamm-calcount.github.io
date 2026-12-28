@@ -2,7 +2,7 @@
 let profile = null, log = {}, custom = [], recent = [], water = {}, favs = [], weights = {}, meas = {}, exer = {}, plan = {};
 let ready = false; // hasta cargar los datos no se guarda nada: un guardado temprano pisaría lo guardado con listas vacías
 const save = (k, v) => ready ? Store.set(k, v) : toast('Cargando tus datos… prueba otra vez');
-const APP_VER = '2.10';
+const APP_VER = '2.11';
 let day = ymd(new Date());
 
 const goals = () => profile ? calcGoals(profile) :
@@ -291,7 +291,6 @@ function setTab(t) {
   $('#moreMenu').hidden = true; $('#moreBtn').setAttribute('aria-expanded', false);
   if (t === 'escanear') startScan(); else stopScan();
   if (t !== 'voz') stopVoice();
-  if (t === 'buscar') setTimeout(() => $('#q').focus(), 50);
   if (t === 'manual') setTimeout(() => $('#m_kcal').focus(), 50);
   $('#add .body').scrollTop = 0;
 }
@@ -303,7 +302,7 @@ $('#apill').onclick = e => {
   const p = e.target.closest('[data-p]')?.dataset.p; if (!p) return;
   if (p === 'foto') { const m = $('#addMeal').value; $('#add').close(); openPhoto(m); return }
   if (p === 'voz') { const q = $('#q').value.trim(); setTab('voz'); if (q) $('#vText').value = q; startVoice(); return }
-  if (p === 'rcp' || p === 'buscar') { if (tab !== 'buscar') setTab('buscar'); $('#q').value = ''; setFilt(p === 'rcp' ? 'rcp' : filt === 'rcp' ? 'rec' : filt); return }
+  if (p === 'rcp' || p === 'buscar') { if (tab !== 'buscar') setTab('buscar'); $('#q').value = ''; setFilt(p === 'rcp' ? 'rcp' : filt === 'rcp' ? 'rec' : filt); if (p === 'buscar') $('#q').focus(); return }
   setTab(p);
 };
 $('#moreBtn').onclick = e => { e.stopPropagation(); const m = $('#moreMenu'); m.hidden = !m.hidden; $('#moreBtn').setAttribute('aria-expanded', !m.hidden) };
